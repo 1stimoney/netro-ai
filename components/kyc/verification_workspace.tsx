@@ -14,13 +14,11 @@ import {
   UserRoundCheck,
   CalendarDays,
   Globe,
-  IdCard,
   ClipboardCheck,
   CheckCircle2,
   Circle,
   LockKeyhole,
   ShieldCheck,
-  Info,
 } from 'lucide-react';
 
 import { api } from '@/convex/_generated/api';
@@ -31,10 +29,10 @@ import {
 } from '@/components/liquid/liquid-loading';
 
 import { useLiquid } from '@/components/liquid/liquid-provider';
-
 import { useConfirm } from '@/components/liquid/liquid-confirm';
 
 import { getVerificationStatusLabel } from './verification_status';
+import DocumentSubmission from './document_submission';
 
 const cardClassName =
   'glass-card rounded-[26px] border border-border bg-white/90 p-5 sm:p-7';
@@ -51,7 +49,7 @@ const preparationErrors = {
     'Your existing application cannot be modified through draft preparation.',
 
   application_has_evidence:
-    'This draft contains evidence and cannot be refreshed automatically.',
+    'Remove the existing draft evidence before refreshing your identity information.',
 };
 
 export default function VerificationWorkspace() {
@@ -67,15 +65,12 @@ export default function VerificationWorkspace() {
 
   const inFlight = useRef(false);
 
-  // Confirm and prepare a verification draft.
-
   async function handlePrepareDraft() {
     if (inFlight.current || !verification?.canPrepareDraft) {
       return;
     }
 
     const expectedRevision = verification.profileRevision;
-
     const refreshing = verification.application !== null;
 
     inFlight.current = true;
@@ -89,8 +84,8 @@ export default function VerificationWorkspace() {
           : 'Begin identity verification?',
 
         description: refreshing
-          ? 'Your draft will use your latest saved personal information. No documents have been attached to this draft.'
-          : 'A verification draft will be created using your saved name, date of birth and residential information. Use synthetic information in this development environment.',
+          ? 'Your empty draft will use your latest saved personal information.'
+          : 'A verification draft will be created using your saved personal information. Use synthetic information during development.',
 
         variant: 'default',
 
@@ -126,16 +121,14 @@ export default function VerificationWorkspace() {
         title:
           result.outcome === 'refreshed'
             ? 'Verification draft updated'
-            : result.outcome === 'existing'
-              ? 'Verification draft is ready'
-              : 'Verification draft created',
+            : 'Verification draft is ready',
 
         message:
-          'Your identity information has been prepared. No application has been submitted for review.',
+          'You can prepare the required document evidence. Your application has not been submitted for review.',
       });
     } catch {
       const message =
-        'Your verification draft could not be confirmed. Check the current application status before retrying.';
+        'Your draft could not be confirmed. Check the current application status before retrying.';
 
       setError(message);
 
@@ -150,8 +143,6 @@ export default function VerificationWorkspace() {
       setPending(false);
     }
   }
-
-  // Loading state.
 
   if (verification === undefined) {
     return (
@@ -186,12 +177,14 @@ export default function VerificationWorkspace() {
 
   const statusLabel = getVerificationStatusLabel(status, snapshotCurrent);
 
+  const draftReady = status === 'draft' && snapshotCurrent === true;
+
   const requirements = [
     {
       title: 'Complete personal information',
       description: eligibility.profileComplete
         ? 'All required profile information is available.'
-        : 'Complete your personal information and email verification.',
+        : 'Complete your required personal information and email verification.',
       complete: eligibility.profileComplete,
       icon: UserRoundCheck,
     },
@@ -210,43 +203,12 @@ export default function VerificationWorkspace() {
       description: !eligibility.countryProvided
         ? 'Provide your country of residence.'
         : !eligibility.enabled
-          ? 'Development country policy is unavailable.'
+          ? 'Development country policy unavailable.'
           : eligibility.countryAllowed
             ? 'Country matches the development allowlist.'
             : 'Country is not enabled in the development allowlist.',
       complete: eligibility.enabled && eligibility.countryAllowed,
       icon: Globe,
-    },
-  ];
-
-  const draftReady = status === 'draft' && snapshotCurrent === true;
-
-  const verificationSteps = [
-    {
-      title: 'Personal information',
-      description: draftReady
-        ? 'Your identity snapshot is prepared.'
-        : 'Prepare your saved identity information.',
-      complete: draftReady,
-      icon: Fingerprint,
-    },
-    {
-      title: 'Government-issued identity document',
-      description: 'Document uploads will be enabled separately.',
-      complete: false,
-      icon: IdCard,
-    },
-    {
-      title: 'Verification selfie',
-      description: 'Selfie submission is not available yet.',
-      complete: false,
-      icon: ScanFace,
-    },
-    {
-      title: 'Review and submission',
-      description: 'Application submission and review are not enabled.',
-      complete: false,
-      icon: ClipboardCheck,
     },
   ];
 
@@ -262,7 +224,7 @@ export default function VerificationWorkspace() {
         Back to profile
       </Link>
 
-      {/* Introduction */}
+      {/* Page introduction */}
 
       <div>
         <div className='flex size-14 items-center justify-center rounded-[20px] bg-primary-light text-primary'>
@@ -276,11 +238,12 @@ export default function VerificationWorkspace() {
         </h1>
 
         <p className='mt-3 max-w-xl text-sm leading-relaxed text-muted'>
-          Prepare your account for the Netro AI identity verification process.
+          Prepare your personal information and supporting evidence for identity
+          verification.
         </p>
       </div>
 
-      {/* Live application status */}
+      {/* Application status */}
 
       <section
         aria-labelledby='application-heading'
@@ -300,9 +263,9 @@ export default function VerificationWorkspace() {
 
         <p className='mt-2 text-xs leading-relaxed text-muted'>
           {draftReady
-            ? 'Your draft has been created. Document submission is the next stage.'
+            ? 'Your identity snapshot is prepared. Add the required document evidence.'
             : snapshotCurrent === false
-              ? 'Your saved identity information no longer matches the application snapshot.'
+              ? 'Your saved personal information no longer matches the application snapshot.'
               : application
                 ? 'Your existing application is recorded in the verification system.'
                 : 'You have not created a verification application yet.'}
@@ -329,11 +292,11 @@ export default function VerificationWorkspace() {
         </h2>
 
         <p className='mt-2 text-xs text-muted'>
-          These are preliminary development checks, not proof of identity or
-          financial eligibility.
+          Preliminary development checks are not proof of identity or financial
+          eligibility.
         </p>
 
-        <ul className='mt-5 divide-y divide-border/70'>
+        <ul className='mt-4 divide-y divide-border/70'>
           {requirements.map((requirement) => {
             const Icon = requirement.icon;
 
@@ -347,7 +310,7 @@ export default function VerificationWorkspace() {
                       ? 'bg-emerald-50 text-emerald-600'
                       : 'bg-gray-100 text-muted'
                   }`}>
-                  <Icon size={21} strokeWidth={1.7} aria-hidden='true' />
+                  <Icon size={21} aria-hidden='true' />
                 </div>
 
                 <div className='min-w-0 flex-1'>
@@ -357,25 +320,25 @@ export default function VerificationWorkspace() {
                     {requirement.description}
                   </p>
 
-                  <span
-                    className={`mt-2 inline-block text-[11px] font-medium ${
+                  <p
+                    className={`mt-1 text-[11px] font-medium ${
                       requirement.complete ? 'text-emerald-700' : 'text-muted'
                     }`}>
                     {requirement.complete ? 'Satisfied' : 'Not satisfied'}
-                  </span>
+                  </p>
                 </div>
 
                 {requirement.complete ? (
                   <CheckCircle2
                     size={20}
-                    aria-hidden='true'
                     className='shrink-0 text-emerald-600'
+                    aria-hidden='true'
                   />
                 ) : (
                   <Circle
                     size={20}
-                    aria-hidden='true'
                     className='shrink-0 text-gray-300'
+                    aria-hidden='true'
                   />
                 )}
               </li>
@@ -394,66 +357,40 @@ export default function VerificationWorkspace() {
         )}
       </section>
 
-      {/* Verification workflow */}
+      {/* Identity snapshot preparation */}
 
-      <section aria-labelledby='steps-heading' className={cardClassName}>
-        <h2 id='steps-heading' className='text-lg font-semibold'>
-          Verification process
-        </h2>
+      <section aria-labelledby='snapshot-heading' className={cardClassName}>
+        <div className='flex items-start gap-3'>
+          <div className='flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-light text-primary'>
+            <Fingerprint size={23} aria-hidden='true' />
+          </div>
 
-        <p className='mt-2 text-xs leading-relaxed text-muted'>
-          Complete each stage before your application can be reviewed.
-        </p>
+          <div className='min-w-0 flex-1'>
+            <h2 id='snapshot-heading' className='text-sm font-semibold'>
+              Personal information snapshot
+            </h2>
 
-        <ul className='mt-5 divide-y divide-border/70'>
-          {verificationSteps.map((step, index) => {
-            const Icon = step.icon;
+            <p className='mt-1 text-xs leading-relaxed text-muted'>
+              {draftReady
+                ? 'Your current personal information is attached to your verification draft.'
+                : 'Prepare your saved identity details before uploading documents.'}
+            </p>
+          </div>
 
-            return (
-              <li key={step.title} className='flex items-start gap-3 py-4'>
-                <div className='flex size-11 shrink-0 items-center justify-center rounded-[15px] bg-primary-light text-primary'>
-                  <Icon size={21} strokeWidth={1.7} aria-hidden='true' />
-                </div>
-
-                <div className='min-w-0 flex-1'>
-                  <h3 className='text-sm font-medium'>{step.title}</h3>
-
-                  <p className='mt-1 text-xs leading-relaxed text-muted'>
-                    {step.description}
-                  </p>
-                </div>
-
-                {step.complete ? (
-                  <CheckCircle2
-                    size={20}
-                    aria-label='Complete'
-                    className='shrink-0 text-emerald-600'
-                  />
-                ) : index === 0 ? (
-                  <Circle
-                    size={20}
-                    aria-label='Incomplete'
-                    className='shrink-0 text-gray-300'
-                  />
-                ) : (
-                  <LockKeyhole
-                    size={16}
-                    aria-label='Not yet available'
-                    className='shrink-0 text-gray-400'
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ul>
-
-        {/* Service and stale application notices */}
+          {draftReady && (
+            <CheckCircle2
+              size={21}
+              className='shrink-0 text-emerald-600'
+              aria-label='Snapshot prepared'
+            />
+          )}
+        </div>
 
         {!eligibility.enabled && (
           <p
             role='status'
-            className='mt-4 rounded-2xl border border-border bg-surface p-4 text-xs text-muted'>
-            Verification preparation is disabled in this environment.
+            className='mt-4 rounded-2xl bg-surface p-4 text-xs text-muted'>
+            Verification preparation is disabled.
           </p>
         )}
 
@@ -461,21 +398,21 @@ export default function VerificationWorkspace() {
           <p
             role='status'
             className='mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-800'>
-            Your identity information has changed. This application requires a
-            controlled review or re-verification process. It cannot be refreshed
-            here.
+            {status === 'draft'
+              ? 'Remove the existing draft evidence before refreshing your personal information.'
+              : 'Your application requires a controlled review or re-verification process.'}
           </p>
         )}
 
         {error && (
           <p
             role='alert'
-            className='mt-4 rounded-2xl border border-red-100 bg-red-50 p-4 text-xs leading-relaxed text-red-700'>
+            className='mt-4 rounded-2xl border border-red-100 bg-red-50 p-4 text-xs text-red-700'>
             {error}
           </p>
         )}
 
-        {canPrepareDraft ? (
+        {canPrepareDraft && (
           <LiquidButton
             loading={pending}
             loadingLabel='Preparing verification...'
@@ -486,42 +423,84 @@ export default function VerificationWorkspace() {
 
             <ArrowRight size={17} aria-hidden='true' />
           </LiquidButton>
-        ) : draftReady ? (
-          <div className='mt-5 rounded-2xl bg-primary-light/60 p-4'>
-            <p className='text-sm font-semibold text-primary'>
-              Your verification draft is ready.
-            </p>
-
-            <p className='mt-1 text-xs leading-relaxed text-muted'>
-              Identity document submission is not enabled yet.
-            </p>
-          </div>
-        ) : null}
+        )}
       </section>
 
-      {/* Privacy and development notice */}
+      {/* Functional document submission */}
+
+      {status === 'draft' && application && (
+        <DocumentSubmission key={application.id} />
+      )}
+
+      {/* Upcoming verification stages */}
+
+      <section aria-labelledby='next-stages-heading' className={cardClassName}>
+        <h2 id='next-stages-heading' className='text-lg font-semibold'>
+          Remaining verification stages
+        </h2>
+
+        <ul className='mt-4 divide-y divide-border/70'>
+          {[
+            {
+              title: 'Verification selfie',
+              description:
+                'A separate selfie submission will be introduced in the next update.',
+              icon: ScanFace,
+            },
+            {
+              title: 'Review and submission',
+              description:
+                'Final application submission and reviewer assessment are not enabled yet.',
+              icon: ClipboardCheck,
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <li key={item.title} className='flex items-start gap-3 py-4'>
+                <div className='flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gray-100 text-muted'>
+                  <Icon size={21} aria-hidden='true' />
+                </div>
+
+                <div className='min-w-0 flex-1'>
+                  <h3 className='text-sm font-medium'>{item.title}</h3>
+
+                  <p className='mt-1 text-xs leading-relaxed text-muted'>
+                    {item.description}
+                  </p>
+                </div>
+
+                <LockKeyhole
+                  size={16}
+                  className='shrink-0 text-gray-400'
+                  aria-label='Not yet available'
+                />
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {/* Development data notice */}
 
       <div className='flex items-start gap-3 rounded-[22px] border border-indigo-100 bg-primary-light/60 p-5'>
         <ShieldCheck
           size={23}
-          aria-hidden='true'
           className='shrink-0 text-primary'
+          aria-hidden='true'
         />
 
         <div>
-          <h2 className='text-sm font-semibold'>Identity information</h2>
+          <h2 className='text-sm font-semibold'>
+            Development verification environment
+          </h2>
 
           <p className='mt-2 text-xs leading-relaxed text-muted'>
-            Your identity information is stored separately from your ordinary
-            profile photograph. Preparing a draft does not approve your KYC or
-            activate financial services.
+            Use synthetic personal information and document images only. Saving
+            evidence does not verify your identity, submit your application for
+            review or activate financial services.
           </p>
         </div>
-      </div>
-
-      <div className='flex items-start gap-2 text-xs leading-relaxed text-muted'>
-        <Info size={16} aria-hidden='true' className='mt-0.5 shrink-0' />
-        Development environment. Use synthetic identity information only.
       </div>
     </section>
   );
