@@ -34,12 +34,12 @@ import {
 import { useLiquid } from '@/components/liquid/liquid-provider';
 import { useConfirm } from '@/components/liquid/liquid-confirm';
 
+import VerificationStatus from '@/components/kyc/verification_status';
+
 import ProfileAvatar from './profile-avatar';
 import ProfileCompletion from './profile-completion';
 
-/* ========================================
-   PROFILE SETTINGS
-======================================== */
+// Profile settings.
 
 interface SettingsItem {
   title: string;
@@ -63,9 +63,9 @@ const settingsItems: SettingsItem[] = [
   },
   {
     title: 'Identity verification',
-    description: 'KYC document submission',
+    description: 'Prepare and track your KYC application',
     icon: ScanFace,
-    href: null,
+    href: '/profile/verification',
   },
   {
     title: 'Account security',
@@ -99,14 +99,8 @@ const settingsItems: SettingsItem[] = [
   },
 ];
 
-const cardClassName = `
-  glass-card rounded-[26px]
-  border border-border bg-white/90
-`;
-
-/* ========================================
-   PROFILE UTILITIES
-======================================== */
+const cardClassName =
+  'glass-card rounded-[26px] border border-border bg-white/90';
 
 function formatMembershipDate(timestamp: number) {
   const date = new Date(timestamp);
@@ -123,9 +117,7 @@ function formatMembershipDate(timestamp: number) {
   }).format(date);
 }
 
-/* ========================================
-   LOADING STATE
-======================================== */
+// Loading state.
 
 function ProfileSkeleton() {
   return (
@@ -134,12 +126,16 @@ function ProfileSkeleton() {
       aria-label='Loading your profile'
       className='space-y-6'>
       <LiquidSkeleton className='h-10 w-48' />
+
       <LiquidSkeleton className='h-4 w-72 max-w-full' />
 
       <div className='grid gap-6 lg:grid-cols-2'>
         <div className='space-y-5'>
           <LiquidSkeleton className='h-[360px] rounded-[28px]' />
+
           <LiquidSkeleton className='h-[430px] rounded-[26px]' />
+
+          <LiquidSkeleton className='h-40 rounded-[24px]' />
         </div>
 
         <div className='space-y-3'>
@@ -152,26 +148,21 @@ function ProfileSkeleton() {
   );
 }
 
-/* ========================================
-   SETTINGS NAVIGATION ROW
-======================================== */
+// Settings navigation.
 
 function SettingsRow({ item }: { item: SettingsItem }) {
   const Icon = item.icon;
+
   const available = item.href !== null;
 
   const content = (
     <>
       <div
-        className={`
-          flex size-11 shrink-0 items-center
-          justify-center rounded-[15px]
-          ${
-            available
-              ? 'bg-primary-light text-primary'
-              : 'bg-gray-100 text-gray-400'
-          }
-        `}>
+        className={`flex size-11 shrink-0 items-center justify-center rounded-[15px] ${
+          available
+            ? 'bg-primary-light text-primary'
+            : 'bg-gray-100 text-gray-400'
+        }`}>
         <Icon size={21} strokeWidth={1.7} aria-hidden='true' />
       </div>
 
@@ -214,38 +205,27 @@ function SettingsRow({ item }: { item: SettingsItem }) {
     <Link
       href={item.href}
       prefetch={false}
-      className={`
-        ${rowClassName}
-        transition-colors
-        hover:bg-primary-light/40
-        focus-visible:outline-2
-        focus-visible:outline-offset-[-2px]
-        focus-visible:outline-primary
-      `}>
+      className={`${rowClassName} transition-colors hover:bg-primary-light/40 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary`}>
       {content}
     </Link>
   );
 }
 
-/* ========================================
-   PERSONAL INFORMATION ROW
-======================================== */
+// Personal information summary.
 
 function InformationRow({ label, value }: { label: string; value: string }) {
   return (
     <div className='grid min-w-0 gap-1.5 py-4 sm:grid-cols-[140px_minmax(0,1fr)] sm:items-start sm:gap-4'>
       <dt className='text-xs text-muted'>{label}</dt>
 
-      <dd className='min-w-0 break-words text-sm font-medium [overflow-wrap:anywhere] sm:text-right'>
+      <dd className='min-w-0 text-sm font-medium [overflow-wrap:anywhere] sm:text-right'>
         {value}
       </dd>
     </div>
   );
 }
 
-/* ========================================
-   NETRO AI — PROFILE WORKSPACE
-======================================== */
+// Main profile workspace.
 
 export default function ProfileWorkspace() {
   const { notify } = useLiquid();
@@ -257,8 +237,6 @@ export default function ProfileWorkspace() {
 
   const logoutInFlight = useRef(false);
 
-  /* CONFIRMED LOGOUT */
-
   async function handleLogout() {
     if (logoutInFlight.current) return;
 
@@ -269,9 +247,12 @@ export default function ProfileWorkspace() {
     try {
       const approved = await confirm({
         title: 'Sign out of Netro AI?',
+
         description:
           "Your current session will be ended. You'll need to verify your email again to access your account.",
+
         variant: 'danger',
+
         confirmLabel: 'Sign out',
         cancelLabel: 'Stay signed in',
       });
@@ -283,12 +264,16 @@ export default function ProfileWorkspace() {
       await signOut();
 
       window.location.replace('/login');
+
       navigating = true;
     } catch {
       notify({
         type: 'error',
+
         title: 'Unable to sign out',
+
         message: 'Your session could not be ended. Please try again.',
+
         durationMs: 6500,
       });
     } finally {
@@ -323,7 +308,7 @@ export default function ProfileWorkspace() {
 
   return (
     <div className='mx-auto w-full min-w-0 max-w-[1080px] space-y-7 lg:space-y-9'>
-      {/* PAGE INTRODUCTION */}
+      {/* Introduction */}
 
       <section className='netro-reveal'>
         <div className='flex items-center gap-2 text-xs font-medium text-primary'>
@@ -340,27 +325,23 @@ export default function ProfileWorkspace() {
         </p>
       </section>
 
-      {/* RESPONSIVE PROFILE GRID */}
+      {/* Responsive profile layout */}
 
       <div className='grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]'>
-        {/* LEFT COLUMN */}
+        {/* Left column */}
 
         <div className='min-w-0 space-y-5'>
-          {/* ACCOUNT IDENTITY CARD */}
-
           <section
             aria-label='Account identity'
-            className={`
-              ${cardClassName}
-              netro-visual-reveal relative
-              isolate overflow-hidden p-6 sm:p-8
-            `}>
+            className={`${cardClassName} netro-visual-reveal relative isolate overflow-hidden p-6 sm:p-8`}>
             <div
               aria-hidden='true'
               className='pointer-events-none absolute left-1/2 top-0 -z-10 size-64 -translate-x-1/2 rounded-full bg-indigo-100/60 blur-[80px]'
             />
 
             <div className='flex flex-col items-center text-center'>
+              {/* Profile photograph */}
+
               <div className='relative'>
                 <div
                   aria-hidden='true'
@@ -382,7 +363,9 @@ export default function ProfileWorkspace() {
                 </Link>
               </div>
 
-              <h2 className='mt-6 w-full break-words text-[27px] font-semibold tracking-[-0.045em] [overflow-wrap:anywhere]'>
+              {/* Name and email */}
+
+              <h2 className='mt-6 w-full text-[27px] font-semibold tracking-[-0.045em] [overflow-wrap:anywhere]'>
                 {displayName}
               </h2>
 
@@ -391,16 +374,11 @@ export default function ProfileWorkspace() {
               </p>
 
               <div
-                className={`
-                  mt-4 inline-flex items-center gap-1.5
-                  rounded-full px-3 py-2
-                  text-[11px] font-medium
-                  ${
-                    investor.emailVerified
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-gray-100 text-muted'
-                  }
-                `}>
+                className={`mt-4 inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[11px] font-medium ${
+                  investor.emailVerified
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-gray-100 text-muted'
+                }`}>
                 <MailCheck size={15} aria-hidden='true' />
 
                 {investor.emailVerified
@@ -416,12 +394,16 @@ export default function ProfileWorkspace() {
                 Edit profile
               </Link>
 
+              {/* Account status */}
+
               <div className='mt-7 grid w-full grid-cols-2 divide-x divide-border border-t border-border pt-5'>
                 <div className='px-2'>
                   <p className='text-xs text-muted'>Account status</p>
 
                   <p
-                    className={`mt-2 text-sm font-semibold ${accountActive ? 'text-emerald-700' : 'text-foreground'}`}>
+                    className={`mt-2 text-sm font-semibold ${
+                      accountActive ? 'text-emerald-700' : 'text-foreground'
+                    }`}>
                     {accountActive ? 'Active' : 'Unavailable'}
                   </p>
                 </div>
@@ -430,7 +412,11 @@ export default function ProfileWorkspace() {
                   <p className='text-xs text-muted'>Profile setup</p>
 
                   <p
-                    className={`mt-2 text-sm font-semibold ${investor.profileCompleted ? 'text-emerald-700' : 'text-foreground'}`}>
+                    className={`mt-2 text-sm font-semibold ${
+                      investor.profileCompleted
+                        ? 'text-emerald-700'
+                        : 'text-foreground'
+                    }`}>
                     {investor.profileCompleted ? 'Complete' : 'Incomplete'}
                   </p>
                 </div>
@@ -443,43 +429,20 @@ export default function ProfileWorkspace() {
             </div>
           </section>
 
-          {/* LIVE PROFILE COMPLETION */}
+          {/* Live profile completion */}
 
           <ProfileCompletion variant='full' />
 
-          {/* KYC AVAILABILITY */}
+          {/* Live KYC application status */}
 
-          <section
-            aria-labelledby='kyc-heading'
-            className='netro-reveal rounded-[24px] border border-indigo-100 bg-primary-light/70 p-5'>
-            <div className='flex items-start gap-3'>
-              <div className='flex size-12 shrink-0 items-center justify-center rounded-[17px] bg-white/80 text-primary'>
-                <ScanFace size={25} strokeWidth={1.6} aria-hidden='true' />
-              </div>
+          <VerificationStatus />
 
-              <div className='min-w-0 flex-1'>
-                <h2 id='kyc-heading' className='text-sm font-semibold'>
-                  Identity verification
-                </h2>
-
-                <p className='mt-2 text-xs leading-[1.75] text-muted'>
-                  KYC verification will be required before accessing eligible
-                  financial services.
-                </p>
-
-                <div className='mt-3 inline-flex items-center gap-1.5 text-[11px] font-medium text-primary'>
-                  <LockKeyhole size={13} aria-hidden='true' />
-                  Not yet available
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* SECURITY NOTICE */}
+          {/* Security notice */}
 
           <div className='flex items-start gap-2.5 rounded-[20px] border border-border bg-white/70 p-4'>
             <ShieldCheck
               size={19}
+              strokeWidth={1.7}
               aria-hidden='true'
               className='mt-0.5 shrink-0 text-primary'
             />
@@ -491,10 +454,10 @@ export default function ProfileWorkspace() {
           </div>
         </div>
 
-        {/* RIGHT COLUMN */}
+        {/* Right column */}
 
         <div className='min-w-0 space-y-6'>
-          {/* ACCOUNT SETTINGS */}
+          {/* Account settings */}
 
           <section aria-labelledby='settings-heading' className='netro-reveal'>
             <div className='mb-4'>
@@ -519,7 +482,7 @@ export default function ProfileWorkspace() {
             </ul>
           </section>
 
-          {/* PERSONAL INFORMATION SUMMARY */}
+          {/* Personal information summary */}
 
           <section
             id='personal-information'
@@ -581,7 +544,7 @@ export default function ProfileWorkspace() {
             </p>
           </section>
 
-          {/* SECURE LOGOUT */}
+          {/* Confirmed logout */}
 
           <section
             aria-label='Account session'
