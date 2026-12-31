@@ -184,7 +184,7 @@ function DocumentConfiguration({
 
 export default function DocumentSubmission() {
   const { notify } = useLiquid();
-  const { confirm } = useConfirm();
+  const confirm = useConfirm();
 
   const data = useQuery(api.kyc.documents.current, {});
 
