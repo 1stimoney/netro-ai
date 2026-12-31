@@ -69,9 +69,9 @@ const settingsItems: SettingsItem[] = [
   },
   {
     title: 'Account security',
-    description: 'Manage authenticated sessions',
+    description: 'Manage authenticated sessions and account access',
     icon: ShieldCheck,
-    href: null,
+    href: '/profile/security',
   },
   {
     title: 'Notifications',

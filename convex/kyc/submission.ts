@@ -30,6 +30,45 @@ async function latestApplication(ctx: QueryCtx, userId: Id<'users'>) {
     .first();
 }
 
+function normalizeSha256(value: string): string | null {
+  // Standard hexadecimal SHA-256.
+  if (/^[a-fA-F0-9]{64}$/.test(value)) {
+    return value.toLowerCase();
+  }
+
+  // Support Base64 and Base64URL without changing case.
+  const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
+
+  if (!/^[A-Za-z0-9+/]{43}=?$/.test(base64)) {
+    return null;
+  }
+
+  const alphabet =
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+  const bytes: number[] = [];
+
+  let buffer = 0;
+  let bits = 0;
+
+  for (const char of base64.replace(/=$/, '')) {
+    buffer = (buffer << 6) | alphabet.indexOf(char);
+    bits += 6;
+
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((buffer >> bits) & 255);
+      buffer &= (1 << bits) - 1;
+    }
+  }
+
+  if (bytes.length !== 32 || buffer !== 0) {
+    return null;
+  }
+
+  return bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 async function inspectEvidence(
   ctx: QueryCtx,
   applicationId: Id<'kycApplications'>,
@@ -43,22 +82,85 @@ async function inspectEvidence(
     .unique();
 
   if (!document) {
-    return { kind, saved: false, valid: false };
+    return {
+      kind,
+      saved: false,
+      valid: false,
+      reason: 'Image not uploaded',
+    };
   }
+
+  const invalid = (reason: string) => ({
+    kind,
+    saved: true,
+    valid: false,
+    reason,
+  });
 
   const metadata = await ctx.db.system.get('_storage', document.storageId);
 
-  const valid =
-    metadata !== null &&
-    document.contentType === 'image/jpeg' &&
-    metadata.contentType === 'image/jpeg' &&
-    document.sizeBytes > 0 &&
-    document.sizeBytes <= MAX_BYTES &&
-    metadata.size === document.sizeBytes &&
-    /^[a-f0-9]{64}$/.test(document.sha256) &&
-    metadata.sha256.toLowerCase() === document.sha256;
+  if (!metadata) {
+    return invalid('Storage file missing');
+  }
 
-  return { kind, saved: true, valid };
+  if (document.contentType !== 'image/jpeg') {
+    return invalid('Invalid recorded image format');
+  }
+
+  const storageContentType = metadata.contentType
+    ?.split(';')[0]
+    .trim()
+    .toLowerCase();
+
+  if (
+    storageContentType &&
+    storageContentType !== 'image/jpeg' &&
+    storageContentType !== 'application/octet-stream'
+  ) {
+    return invalid('Storage format mismatch');
+  }
+
+  if (
+    !Number.isInteger(document.sizeBytes) ||
+    document.sizeBytes <= 0 ||
+    document.sizeBytes > MAX_BYTES
+  ) {
+    return invalid('Invalid recorded file size');
+  }
+
+  if (metadata.size !== document.sizeBytes) {
+    return invalid('Storage file size mismatch');
+  }
+
+  // Normalize both checksum representations.
+
+  const recordedHash = normalizeSha256(document.sha256);
+  const storageHash = normalizeSha256(metadata.sha256);
+
+  if (!recordedHash) {
+    return invalid(
+      `Invalid recorded checksum (${document.sha256.length} characters)`,
+    );
+  }
+
+  if (!storageHash) {
+    return invalid(
+      `Invalid storage checksum (${metadata.sha256.length} characters)`,
+    );
+  }
+
+  // Maintain strict file integrity validation.
+
+  if (recordedHash !== storageHash) {
+    return invalid('File checksum mismatch');
+  }
+
+  return {
+    kind,
+    saved: true,
+    valid: true,
+    reason: null,
+  };
 }
 
 async function assessApplication(

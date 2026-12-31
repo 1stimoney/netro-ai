@@ -114,7 +114,8 @@ export default defineSchema({
   })
     .index('by_token_hash', ['tokenHash'])
     .index('by_user', ['userId'])
-    .index('by_expires_at', ['expiresAt']),
+    .index('by_expires_at', ['expiresAt'])
+    .index('by_user_active_expiry', ['userId', 'revokedAt', 'expiresAt']),
 
   // Email verification challenges
 

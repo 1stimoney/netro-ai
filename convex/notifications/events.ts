@@ -23,7 +23,7 @@ async function createNotification(ctx: MutationCtx, input: NotificationInput) {
   return await ctx.db.insert('notifications', input);
 }
 
-// Existing authentication notifications.
+// Authentication notifications.
 
 export async function recordSessionNotifications(
   ctx: MutationCtx,
@@ -67,6 +67,33 @@ export async function recordKycSubmissionNotification(
     message:
       'Your development verification application has been recorded. Review your verification workspace for its current status. This submission does not constitute identity approval.',
     eventKey: `kyc-submitted:${applicationId}`,
+    createdAt: now,
+  });
+}
+
+// Remote session revocation notification.
+
+export async function recordSessionRevocationNotification(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  revokedSessionId: Id<'sessions'>,
+  count: number,
+  now: number,
+) {
+  if (count < 1) return;
+
+  return await createNotification(ctx, {
+    userId,
+    category: 'security',
+
+    title: count === 1 ? 'Account session revoked' : 'Account sessions revoked',
+
+    message:
+      count === 1
+        ? 'An authenticated session was ended through your account security settings. Your current session remains active.'
+        : `${count} authenticated sessions were ended through your account security settings. Your current session remains active.`,
+
+    eventKey: `session-revoked:${revokedSessionId}`,
     createdAt: now,
   });
 }

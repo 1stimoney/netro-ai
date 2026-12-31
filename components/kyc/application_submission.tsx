@@ -201,18 +201,22 @@ function SubmissionForm({ data }: { data: SubmissionData }) {
     {
       label: 'Current identity information',
       complete: data.snapshotCurrent,
+      status: data.snapshotCurrent ? 'Ready' : 'Required',
     },
     {
       label: 'Preliminary eligibility',
       complete: data.eligible,
+      status: data.eligible ? 'Ready' : 'Required',
     },
     {
       label: 'Document configuration',
       complete: data.configurationComplete,
+      status: data.configurationComplete ? 'Ready' : 'Required',
     },
     ...data.evidence.map((item) => ({
       label: evidenceLabels[item.kind],
       complete: item.valid,
+      status: item.valid ? 'Ready' : (item.reason ?? 'Validation failed'),
     })),
   ];
 
@@ -262,8 +266,11 @@ function SubmissionForm({ data }: { data: SubmissionData }) {
               {item.label}
             </span>
 
-            <span className='text-[11px] text-muted'>
-              {item.complete ? 'Ready' : 'Required'}
+            <span
+              className={`max-w-[45%] text-right text-[11px] ${
+                item.complete ? 'text-emerald-700' : 'text-amber-700'
+              }`}>
+              {item.status}
             </span>
           </li>
         ))}

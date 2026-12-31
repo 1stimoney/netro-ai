@@ -14,6 +14,7 @@ import type * as auth_crypto from "../auth/crypto.js";
 import type * as auth_identity from "../auth/identity.js";
 import type * as auth_otp from "../auth/otp.js";
 import type * as auth_policy from "../auth/policy.js";
+import type * as auth_session_management from "../auth/session_management.js";
 import type * as auth_sessions from "../auth/sessions.js";
 import type * as crons from "../crons.js";
 import type * as emails_client from "../emails/client.js";
@@ -54,6 +55,7 @@ declare const fullApi: ApiFromModules<{
   "auth/identity": typeof auth_identity;
   "auth/otp": typeof auth_otp;
   "auth/policy": typeof auth_policy;
+  "auth/session_management": typeof auth_session_management;
   "auth/sessions": typeof auth_sessions;
   crons: typeof crons;
   "emails/client": typeof emails_client;
