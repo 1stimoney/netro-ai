@@ -17,7 +17,6 @@ import {
   ClipboardCheck,
   CheckCircle2,
   Circle,
-  LockKeyhole,
   ShieldCheck,
   IdCard,
   Check,
@@ -37,6 +36,7 @@ import { getVerificationStatusLabel } from './verification_status';
 
 import DocumentSubmission from './document_submission';
 import SelfieSubmission from './selfie_submission';
+import ApplicationSubmission from './application_submission';
 
 const cardClassName =
   'glass-card rounded-[26px] border border-border bg-white/90 p-5 sm:p-7';
@@ -56,44 +56,44 @@ const preparationErrors = {
     'Remove existing draft evidence before refreshing your identity information.',
 };
 
-// Verification progress indicator.
+// Verification progress.
 
 function VerificationProgress({
   snapshotComplete,
   documentsComplete,
   selfieComplete,
+  submitted,
 }: {
   snapshotComplete: boolean;
   documentsComplete: boolean;
   selfieComplete: boolean;
+  submitted: boolean;
 }) {
   const steps = [
     {
       label: 'Profile',
-      complete: snapshotComplete,
+      complete: submitted || snapshotComplete,
       icon: Fingerprint,
     },
     {
       label: 'Documents',
-      complete: documentsComplete,
+      complete: submitted || documentsComplete,
       icon: IdCard,
     },
     {
       label: 'Selfie',
-      complete: selfieComplete,
+      complete: submitted || selfieComplete,
       icon: ScanFace,
     },
     {
       label: 'Submit',
-      complete: false,
+      complete: submitted,
       icon: ClipboardCheck,
     },
   ];
 
   const completed = steps.filter((step) => step.complete).length;
-
   const activeIndex = steps.findIndex((step) => !step.complete);
-
   const percentage = completed * 25;
 
   return (
@@ -102,27 +102,36 @@ function VerificationProgress({
       className={cardClassName}>
       <div className='flex items-center justify-between gap-3'>
         <div>
-          <h2 className='text-sm font-semibold'>Verification progress</h2>
+          <h2 className='text-sm font-semibold'>
+            {submitted
+              ? 'Application preparation complete'
+              : 'Verification progress'}
+          </h2>
 
           <p className='mt-1 text-[11px] text-muted'>
-            {completed} of 4 preparation stages complete
+            {completed} of 4 submission stages complete
           </p>
         </div>
 
-        <span className='text-2xl font-semibold tracking-tight text-primary tabular-nums'>
+        <span
+          className={`text-2xl font-semibold tracking-tight tabular-nums ${
+            submitted ? 'text-emerald-700' : 'text-primary'
+          }`}>
           {percentage}%
         </span>
       </div>
 
       <div
         role='progressbar'
-        aria-label='Verification preparation'
+        aria-label='Application preparation'
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percentage}
         className='mt-4 h-2 overflow-hidden rounded-full bg-indigo-100'>
         <div
-          className='h-full rounded-full bg-primary transition-all duration-500 motion-reduce:transition-none'
+          className={`h-full rounded-full transition-all duration-500 motion-reduce:transition-none ${
+            submitted ? 'bg-emerald-500' : 'bg-primary'
+          }`}
           style={{ width: `${percentage}%` }}
         />
       </div>
@@ -166,6 +175,12 @@ function VerificationProgress({
           );
         })}
       </ol>
+
+      {submitted && (
+        <p className='mt-4 text-center text-[11px] text-muted'>
+          Submission completed. Identity approval is a separate process.
+        </p>
+      )}
     </section>
   );
 }
@@ -178,8 +193,8 @@ export default function VerificationWorkspace() {
 
   const verification = useQuery(api.kyc.applications.current, {});
 
-  const evidence = useQuery(
-    api.kyc.selfie.current,
+  const submission = useQuery(
+    api.kyc.submission.current,
     verification?.application ? {} : 'skip',
   );
 
@@ -199,7 +214,6 @@ export default function VerificationWorkspace() {
     const refreshing = verification.application !== null;
 
     inFlight.current = true;
-
     setPending(true);
     setError('');
 
@@ -243,13 +257,12 @@ export default function VerificationWorkspace() {
 
       notify({
         type: 'success',
-
         title:
           result.outcome === 'refreshed'
             ? 'Verification draft updated'
             : 'Verification draft is ready',
-
-        message: 'Prepare your required document and selfie evidence.',
+        message:
+          'Prepare your documents and selfie before submitting your application.',
       });
     } catch {
       const message =
@@ -269,7 +282,10 @@ export default function VerificationWorkspace() {
     }
   }
 
-  if (verification === undefined) {
+  if (
+    verification === undefined ||
+    (verification?.application && submission === undefined)
+  ) {
     return (
       <section
         aria-busy='true'
@@ -301,49 +317,68 @@ export default function VerificationWorkspace() {
     canPrepareDraft,
   } = verification;
 
-  const statusLabel = getVerificationStatusLabel(status, snapshotCurrent);
+  const currentSubmission =
+    submission &&
+    submission.applicationId === application?.id &&
+    submission.status === status
+      ? submission
+      : null;
 
-  const draftReady = status === 'draft' && snapshotCurrent === true;
+  if (application && !currentSubmission) {
+    return (
+      <div className='mx-auto max-w-[880px] space-y-4'>
+        <Link href='/profile' className='text-xs font-medium text-primary'>
+          Back to profile
+        </Link>
 
-  const evidenceMatches =
-    evidence != null &&
-    evidence.applicationId === application?.id &&
-    evidence.profileRevision === verification.profileRevision &&
-    evidence.snapshotCurrent;
+        <p role='status' className='text-sm text-muted'>
+          Synchronizing verification information. Refresh this page if the
+          information remains unavailable.
+        </p>
+      </div>
+    );
+  }
+
+  const submitted =
+    currentSubmission !== null && currentSubmission.submittedAt !== null;
+
+  const trackingMode =
+    currentSubmission !== null && currentSubmission.status !== 'draft';
+
+  const draftReady =
+    status === 'draft' &&
+    snapshotCurrent === true &&
+    currentSubmission?.snapshotCurrent === true;
 
   const documentsComplete =
-    draftReady && evidenceMatches && evidence.documentsComplete;
+    draftReady && currentSubmission?.documentsComplete === true;
 
   const selfieComplete =
-    documentsComplete && evidence != null && evidence.selfie !== null;
+    documentsComplete && currentSubmission?.selfieComplete === true;
 
-  const readyForFutureSubmission =
-    draftReady && eligibility.eligible && documentsComplete && selfieComplete;
+  const statusLabel = getVerificationStatusLabel(status, snapshotCurrent);
 
   const requirements = [
     {
       title: 'Complete personal information',
       description: eligibility.profileComplete
         ? 'All required profile information is available.'
-        : 'Complete your personal information and email verification.',
+        : 'Complete your required personal information and email verification.',
       complete: eligibility.profileComplete,
       icon: UserRoundCheck,
     },
     {
       title: `Minimum age of ${eligibility.minimumAge}`,
-
       description: !eligibility.birthDateProvided
         ? 'A valid date of birth is required.'
         : eligibility.minimumAgeMet
           ? 'Preliminary age requirement satisfied.'
           : 'Preliminary age requirement not satisfied.',
-
       complete: eligibility.minimumAgeMet,
       icon: CalendarDays,
     },
     {
       title: 'Supported country of residence',
-
       description: !eligibility.countryProvided
         ? 'Provide your country of residence.'
         : !eligibility.enabled
@@ -351,9 +386,7 @@ export default function VerificationWorkspace() {
           : eligibility.countryAllowed
             ? 'Country matches the development allowlist.'
             : 'Country is not enabled in the development allowlist.',
-
       complete: eligibility.enabled && eligibility.countryAllowed,
-
       icon: Globe,
     },
   ];
@@ -380,267 +413,229 @@ export default function VerificationWorkspace() {
         <h1
           id='verification-heading'
           className='mt-5 text-[34px] font-semibold leading-tight tracking-[-0.055em] sm:text-[44px]'>
-          Verify your identity.
+          {trackingMode ? 'Identity verification' : 'Verify your identity.'}
         </h1>
 
         <p className='mt-3 max-w-xl text-sm leading-relaxed text-muted'>
-          Prepare your personal information and supporting evidence for identity
-          verification.
+          {trackingMode
+            ? 'Track your submitted verification application.'
+            : 'Prepare your personal information and supporting evidence for identity verification.'}
         </p>
       </div>
 
       {/* Backend-controlled progress */}
 
-      {application && evidence === undefined ? (
-        <LiquidSkeleton className='h-40 rounded-[26px]' />
+      <VerificationProgress
+        snapshotComplete={draftReady}
+        documentsComplete={documentsComplete}
+        selfieComplete={selfieComplete}
+        submitted={submitted}
+      />
+
+      {/* Submitted application tracking */}
+
+      {trackingMode && currentSubmission ? (
+        <ApplicationSubmission data={currentSubmission} />
       ) : (
-        <VerificationProgress
-          snapshotComplete={draftReady}
-          documentsComplete={documentsComplete}
-          selfieComplete={selfieComplete}
-        />
-      )}
+        <>
+          {/* Current draft status */}
 
-      {/* Application status */}
-
-      <section
-        aria-labelledby='application-heading'
-        className={`${cardClassName} relative isolate overflow-hidden`}>
-        <div
-          aria-hidden='true'
-          className='pointer-events-none absolute -right-16 -top-20 -z-10 size-56 rounded-full bg-indigo-100/70 blur-[70px]'
-        />
-
-        <p className='text-xs font-medium text-primary'>Verification status</p>
-
-        <h2
-          id='application-heading'
-          className='mt-2 text-[25px] font-semibold tracking-tight'>
-          {statusLabel}
-        </h2>
-
-        <p className='mt-2 text-xs leading-relaxed text-muted'>
-          {readyForFutureSubmission
-            ? 'Your required evidence is saved. Final submission will be available in a future update.'
-            : draftReady
-              ? 'Your identity snapshot is prepared. Complete the required document and selfie evidence.'
-              : snapshotCurrent === false
-                ? 'Your saved personal information no longer matches the application snapshot.'
-                : application
-                  ? 'Your existing application is recorded in the verification system.'
-                  : 'You have not created a verification application yet.'}
-        </p>
-
-        {application && (
-          <p className='mt-4 text-[11px] text-muted'>
-            Created{' '}
-            {new Intl.DateTimeFormat('en-GB', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-              timeZone: 'UTC',
-            }).format(new Date(application.createdAt))}
-          </p>
-        )}
-      </section>
-
-      {/* Preliminary eligibility */}
-
-      <section aria-labelledby='requirements-heading' className={cardClassName}>
-        <h2 id='requirements-heading' className='text-lg font-semibold'>
-          Verification requirements
-        </h2>
-
-        <p className='mt-2 text-xs text-muted'>
-          Preliminary development checks are not proof of identity or financial
-          eligibility.
-        </p>
-
-        <ul className='mt-4 divide-y divide-border/70'>
-          {requirements.map((requirement) => {
-            const Icon = requirement.icon;
-
-            return (
-              <li
-                key={requirement.title}
-                className='flex items-start gap-3 py-4'>
-                <div
-                  className={`flex size-11 shrink-0 items-center justify-center rounded-[15px] ${
-                    requirement.complete
-                      ? 'bg-emerald-50 text-emerald-600'
-                      : 'bg-gray-100 text-muted'
-                  }`}>
-                  <Icon size={21} aria-hidden='true' />
-                </div>
-
-                <div className='min-w-0 flex-1'>
-                  <h3 className='text-sm font-medium'>{requirement.title}</h3>
-
-                  <p className='mt-1 text-xs leading-relaxed text-muted'>
-                    {requirement.description}
-                  </p>
-
-                  <p
-                    className={`mt-1 text-[11px] font-medium ${
-                      requirement.complete ? 'text-emerald-700' : 'text-muted'
-                    }`}>
-                    {requirement.complete ? 'Satisfied' : 'Not satisfied'}
-                  </p>
-                </div>
-
-                {requirement.complete ? (
-                  <CheckCircle2
-                    size={20}
-                    className='shrink-0 text-emerald-600'
-                    aria-hidden='true'
-                  />
-                ) : (
-                  <Circle
-                    size={20}
-                    className='shrink-0 text-gray-300'
-                    aria-hidden='true'
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ul>
-
-        {!eligibility.profileComplete && (
-          <Link
-            href='/profile/personal-information'
-            prefetch={false}
-            className='mt-3 inline-flex items-center gap-2 text-xs font-semibold text-primary'>
-            Complete personal information
-            <ArrowUpRight size={15} aria-hidden='true' />
-          </Link>
-        )}
-      </section>
-
-      {/* Identity snapshot preparation */}
-
-      <section aria-labelledby='snapshot-heading' className={cardClassName}>
-        <div className='flex items-start gap-3'>
-          <div className='flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-light text-primary'>
-            <Fingerprint size={23} aria-hidden='true' />
-          </div>
-
-          <div className='min-w-0 flex-1'>
-            <h2 id='snapshot-heading' className='text-sm font-semibold'>
-              Personal information snapshot
-            </h2>
-
-            <p className='mt-1 text-xs leading-relaxed text-muted'>
-              {draftReady
-                ? 'Your current personal information is attached to your verification draft.'
-                : 'Prepare your saved identity details before uploading evidence.'}
-            </p>
-          </div>
-
-          {draftReady && (
-            <CheckCircle2
-              size={21}
-              className='shrink-0 text-emerald-600'
-              aria-label='Snapshot prepared'
+          <section
+            className={`${cardClassName} relative isolate overflow-hidden`}>
+            <div
+              aria-hidden='true'
+              className='pointer-events-none absolute -right-16 -top-20 -z-10 size-56 rounded-full bg-indigo-100/70 blur-[70px]'
             />
-          )}
-        </div>
 
-        {!eligibility.enabled && (
-          <p
-            role='status'
-            className='mt-4 rounded-2xl bg-surface p-4 text-xs text-muted'>
-            Verification preparation is disabled.
-          </p>
-        )}
+            <p className='text-xs font-medium text-primary'>
+              Verification status
+            </p>
 
-        {snapshotCurrent === false && (hasEvidence || status !== 'draft') && (
-          <p
-            role='status'
-            className='mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-800'>
-            {status === 'draft'
-              ? 'Remove all existing documents and selfie evidence before refreshing your personal information.'
-              : 'Your application requires a controlled review or re-verification process.'}
-          </p>
-        )}
-
-        {error && (
-          <p
-            role='alert'
-            className='mt-4 rounded-2xl border border-red-100 bg-red-50 p-4 text-xs text-red-700'>
-            {error}
-          </p>
-        )}
-
-        {canPrepareDraft && (
-          <LiquidButton
-            loading={pending}
-            loadingLabel='Preparing verification...'
-            disabled={pending}
-            onClick={handlePrepareDraft}
-            className='mt-5 w-full'>
-            {application ? 'Refresh verification draft' : 'Begin verification'}
-
-            <ArrowRight size={17} aria-hidden='true' />
-          </LiquidButton>
-        )}
-      </section>
-
-      {/* Identity documents and address evidence */}
-
-      {status === 'draft' && application && (
-        <DocumentSubmission key={application.id} />
-      )}
-
-      {/* Verification selfie */}
-
-      {status === 'draft' && application && (
-        <SelfieSubmission key={application.id} />
-      )}
-
-      {/* Final submission — Phase 6.8 */}
-
-      <section aria-labelledby='submission-heading' className={cardClassName}>
-        <div className='flex items-start gap-3'>
-          <div
-            className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${
-              readyForFutureSubmission
-                ? 'bg-primary-light text-primary'
-                : 'bg-gray-100 text-muted'
-            }`}>
-            <ClipboardCheck size={23} aria-hidden='true' />
-          </div>
-
-          <div className='min-w-0 flex-1'>
-            <h2 id='submission-heading' className='text-sm font-semibold'>
-              Review and submit
+            <h2 className='mt-2 text-[25px] font-semibold tracking-tight'>
+              {statusLabel}
             </h2>
 
             <p className='mt-2 text-xs leading-relaxed text-muted'>
-              {readyForFutureSubmission
-                ? 'All required preparation evidence is saved. Your application is ready for the upcoming submission stage.'
-                : 'Complete the required personal information, documents and selfie before submitting your application.'}
+              {currentSubmission?.ready
+                ? 'All required evidence is ready. Review your application before submitting.'
+                : draftReady
+                  ? 'Your identity snapshot is prepared. Complete all required evidence.'
+                  : snapshotCurrent === false
+                    ? 'Your identity snapshot needs updating.'
+                    : 'You have not created a verification application yet.'}
             </p>
-          </div>
+          </section>
 
-          <LockKeyhole
-            size={17}
-            className='shrink-0 text-gray-400'
-            aria-label='Submission not yet available'
-          />
-        </div>
+          {/* Preliminary requirements */}
 
-        <LiquidButton disabled className='mt-5 w-full'>
-          Submit for verification
-          <LockKeyhole size={15} aria-hidden='true' />
-        </LiquidButton>
+          <section
+            aria-labelledby='requirements-heading'
+            className={cardClassName}>
+            <h2 id='requirements-heading' className='text-lg font-semibold'>
+              Verification requirements
+            </h2>
 
-        <p className='mt-3 text-center text-[11px] text-muted'>
-          Application submission is not enabled yet.
-        </p>
-      </section>
+            <p className='mt-2 text-xs text-muted'>
+              Preliminary development checks are not proof of identity or
+              financial eligibility.
+            </p>
 
-      {/* Development data notice */}
+            <ul className='mt-4 divide-y divide-border/70'>
+              {requirements.map((requirement) => {
+                const Icon = requirement.icon;
+
+                return (
+                  <li
+                    key={requirement.title}
+                    className='flex items-start gap-3 py-4'>
+                    <div
+                      className={`flex size-11 shrink-0 items-center justify-center rounded-[15px] ${
+                        requirement.complete
+                          ? 'bg-emerald-50 text-emerald-600'
+                          : 'bg-gray-100 text-muted'
+                      }`}>
+                      <Icon size={21} aria-hidden='true' />
+                    </div>
+
+                    <div className='min-w-0 flex-1'>
+                      <h3 className='text-sm font-medium'>
+                        {requirement.title}
+                      </h3>
+
+                      <p className='mt-1 text-xs leading-relaxed text-muted'>
+                        {requirement.description}
+                      </p>
+
+                      <p
+                        className={`mt-1 text-[11px] font-medium ${
+                          requirement.complete
+                            ? 'text-emerald-700'
+                            : 'text-muted'
+                        }`}>
+                        {requirement.complete ? 'Satisfied' : 'Not satisfied'}
+                      </p>
+                    </div>
+
+                    {requirement.complete ? (
+                      <CheckCircle2
+                        size={20}
+                        className='shrink-0 text-emerald-600'
+                        aria-hidden='true'
+                      />
+                    ) : (
+                      <Circle
+                        size={20}
+                        className='shrink-0 text-gray-300'
+                        aria-hidden='true'
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+
+            {!eligibility.profileComplete && (
+              <Link
+                href='/profile/personal-information'
+                prefetch={false}
+                className='mt-3 inline-flex items-center gap-2 text-xs font-semibold text-primary'>
+                Complete personal information
+                <ArrowUpRight size={15} aria-hidden='true' />
+              </Link>
+            )}
+          </section>
+
+          {/* Identity snapshot preparation */}
+
+          <section aria-labelledby='snapshot-heading' className={cardClassName}>
+            <div className='flex items-start gap-3'>
+              <div className='flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-light text-primary'>
+                <Fingerprint size={23} aria-hidden='true' />
+              </div>
+
+              <div className='min-w-0 flex-1'>
+                <h2 id='snapshot-heading' className='text-sm font-semibold'>
+                  Personal information snapshot
+                </h2>
+
+                <p className='mt-1 text-xs leading-relaxed text-muted'>
+                  {draftReady
+                    ? 'Your current personal information is attached to your verification draft.'
+                    : 'Prepare your saved identity details before uploading evidence.'}
+                </p>
+              </div>
+
+              {draftReady && (
+                <CheckCircle2
+                  size={21}
+                  className='shrink-0 text-emerald-600'
+                  aria-label='Snapshot prepared'
+                />
+              )}
+            </div>
+
+            {!eligibility.enabled && (
+              <p
+                role='status'
+                className='mt-4 rounded-2xl bg-surface p-4 text-xs text-muted'>
+                Verification preparation is disabled.
+              </p>
+            )}
+
+            {snapshotCurrent === false && hasEvidence && (
+              <p
+                role='status'
+                className='mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-800'>
+                Remove all existing document and selfie evidence before
+                refreshing your identity snapshot.
+              </p>
+            )}
+
+            {error && (
+              <p
+                role='alert'
+                className='mt-4 rounded-2xl bg-red-50 p-4 text-xs text-red-700'>
+                {error}
+              </p>
+            )}
+
+            {canPrepareDraft && (
+              <LiquidButton
+                loading={pending}
+                loadingLabel='Preparing verification...'
+                disabled={pending}
+                onClick={handlePrepareDraft}
+                className='mt-5 w-full'>
+                {application
+                  ? 'Refresh verification draft'
+                  : 'Begin verification'}
+
+                <ArrowRight size={17} aria-hidden='true' />
+              </LiquidButton>
+            )}
+          </section>
+
+          {/* Document evidence */}
+
+          {status === 'draft' && application && (
+            <DocumentSubmission key={`documents:${application.id}`} />
+          )}
+
+          {/* Selfie evidence */}
+
+          {status === 'draft' && application && (
+            <SelfieSubmission key={`selfie:${application.id}`} />
+          )}
+
+          {/* Final application submission */}
+
+          {currentSubmission?.status === 'draft' && (
+            <ApplicationSubmission data={currentSubmission} />
+          )}
+        </>
+      )}
+
+      {/* Development notice */}
 
       <div className='flex items-start gap-3 rounded-[22px] border border-indigo-100 bg-primary-light/60 p-5'>
         <ShieldCheck
@@ -656,8 +651,8 @@ export default function VerificationWorkspace() {
 
           <p className='mt-2 text-xs leading-relaxed text-muted'>
             Use synthetic personal information, document images and facial
-            illustrations only. Saving evidence does not verify your identity,
-            submit your application for review or activate financial services.
+            illustrations only. Submission does not establish identity approval
+            or authorize financial services.
           </p>
         </div>
       </div>

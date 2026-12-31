@@ -232,7 +232,7 @@ function PersonalInformationForm({
   const router = useRouter();
 
   const { notify } = useLiquid();
-  const { confirm } = useConfirm();
+  const confirm = useConfirm();
 
   const updateProfile = useMutation(api.profile.personal.update);
 

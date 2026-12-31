@@ -24,6 +24,7 @@ import WalletSummary from './wallet-summary';
 import QuickActions from './quick-actions';
 import PortfolioOverview from './portfolio-overview';
 import RecentActivity from './recent-activity';
+import { getVerificationStatusLabel } from '@/components/kyc/verification_status';
 
 /* ========================================
    DASHBOARD CONFIGURATION
@@ -227,6 +228,8 @@ function IntelligenceCard() {
 ======================================== */
 
 function AccountOverview({ investor }: AccountOverviewProps) {
+  const verification = useQuery(api.kyc.applications.current, {});
+
   const accountCards = [
     {
       label: 'Email address',
@@ -253,9 +256,24 @@ function AccountOverview({ investor }: AccountOverviewProps) {
     },
     {
       label: 'Identity verification',
-      value: 'Not yet available',
-      description: 'KYC verification is not enabled yet.',
+
+      value:
+        verification === undefined
+          ? 'Loading...'
+          : verification === null
+            ? 'Unavailable'
+            : getVerificationStatusLabel(
+                verification.status,
+                verification.snapshotCurrent,
+              ),
+
+      description:
+        verification?.status === 'submitted'
+          ? 'Application recorded. Awaiting review.'
+          : 'Manage your verification from your profile.',
+
       icon: ScanFace,
+
       positive: false,
     },
   ];

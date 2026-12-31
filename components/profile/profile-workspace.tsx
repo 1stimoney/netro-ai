@@ -229,7 +229,7 @@ function InformationRow({ label, value }: { label: string; value: string }) {
 
 export default function ProfileWorkspace() {
   const { notify } = useLiquid();
-  const { confirm } = useConfirm();
+  const confirm = useConfirm();
 
   const investor = useQuery(api.auth.identity.current, {});
 

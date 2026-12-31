@@ -60,7 +60,7 @@ const uploadErrors = {
 
 export default function ProfilePhoto() {
   const { notify } = useLiquid();
-  const { confirm } = useConfirm();
+  const confirm = useConfirm();
 
   const investor = useQuery(api.auth.identity.current, {});
 
