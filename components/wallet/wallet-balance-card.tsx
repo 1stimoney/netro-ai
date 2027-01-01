@@ -2,6 +2,9 @@
 
 import { useId } from 'react';
 
+import Link from 'next/link';
+import { useQuery } from 'convex/react';
+
 import {
   Wallet,
   Eye,
@@ -11,6 +14,8 @@ import {
   Clock3,
   LockKeyhole,
 } from 'lucide-react';
+
+import { api } from '@/convex/_generated/api';
 
 import type { WalletSummaryData } from '@/lib/wallet/types';
 
@@ -136,8 +141,19 @@ export default function WalletBalanceCard({
 }: WalletBalanceCardProps) {
   const noticeId = useId();
 
+  const checkout = useQuery(api.payments.checkout.configuration, {});
+
   const asset = data?.asset;
   const balances = data?.balances;
+
+  const canDeposit = Boolean(
+    checkout?.enabled &&
+    checkout.emailVerified &&
+    data?.status === 'ready' &&
+    data.walletStatus === 'active' &&
+    asset?.status === 'enabled' &&
+    balances,
+  );
 
   function format(value?: string) {
     return value !== undefined && asset
@@ -159,6 +175,9 @@ export default function WalletBalanceCard({
       icon: LockKeyhole,
     },
   ];
+
+  const disabledActionClass =
+    'flex min-h-12 cursor-not-allowed items-center justify-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 text-xs font-medium text-gray-400 sm:text-sm';
 
   return (
     <div className='min-w-0'>
@@ -243,31 +262,34 @@ export default function WalletBalanceCard({
         </div>
 
         <div className='relative mt-7 grid grid-cols-2 gap-3'>
-          {[
-            {
-              label: 'Deposit',
-              icon: ArrowDownLeft,
-            },
-            {
-              label: 'Withdraw',
-              icon: ArrowUpRight,
-            },
-          ].map((action) => {
-            const Icon = action.icon;
+          {canDeposit ? (
+            <Link
+              href='/wallet/deposit'
+              prefetch={false}
+              aria-describedby={noticeId}
+              className='flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-3 text-xs font-semibold text-gray-900 transition-colors hover:bg-indigo-100 focus-visible:ring-2 focus-visible:ring-indigo-300 sm:text-sm'>
+              <ArrowDownLeft size={18} aria-hidden='true' />
+              Deposit
+            </Link>
+          ) : (
+            <button
+              type='button'
+              disabled
+              aria-describedby={noticeId}
+              className={disabledActionClass}>
+              <ArrowDownLeft size={18} aria-hidden='true' />
+              Deposit
+            </button>
+          )}
 
-            return (
-              <button
-                key={action.label}
-                type='button'
-                disabled
-                aria-describedby={noticeId}
-                className='flex min-h-12 cursor-not-allowed items-center justify-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 text-xs font-medium text-gray-400 sm:text-sm'>
-                <Icon size={18} aria-hidden='true' />
-
-                {action.label}
-              </button>
-            );
-          })}
+          <button
+            type='button'
+            disabled
+            aria-describedby={noticeId}
+            className={disabledActionClass}>
+            <ArrowUpRight size={18} aria-hidden='true' />
+            Withdraw
+          </button>
         </div>
       </div>
 
@@ -275,7 +297,10 @@ export default function WalletBalanceCard({
         id={noticeId}
         className='mt-4 flex items-center justify-center gap-1.5 text-center text-[11px] leading-relaxed text-muted'>
         <LockKeyhole size={12} className='shrink-0' aria-hidden='true' />
-        Simulated balances. Real payments disabled.
+
+        {canDeposit
+          ? 'Test deposits available. Real payments disabled.'
+          : 'Simulated balances. Deposits currently unavailable.'}
       </p>
     </div>
   );
