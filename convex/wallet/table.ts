@@ -13,12 +13,10 @@ export const walletAssetStatus = v.union(
 );
 
 export const ledgerAccountKind = v.union(
-  // Investor liabilities.
   v.literal('investor_available'),
   v.literal('investor_pending'),
   v.literal('investor_reserved'),
 
-  // Platform accounting accounts.
   v.literal('platform_custody'),
   v.literal('platform_settlement_receivable'),
   v.literal('platform_settlement_payable'),
@@ -29,7 +27,7 @@ export const ledgerNormalSide = v.union(
   v.literal('credit'),
 );
 
-// Supported wallet assets.
+/* WALLET ASSETS */
 
 export const walletAssetsTable = defineTable({
   assetKey: v.string(),
@@ -51,7 +49,7 @@ export const walletAssetsTable = defineTable({
   .index('by_network_reference', ['networkKey', 'assetReference'])
   .index('by_status', ['status']);
 
-// Investor-owned digital wallets.
+/* INVESTOR WALLETS */
 
 export const walletsTable = defineTable({
   userId: v.id('users'),
@@ -63,25 +61,26 @@ export const walletsTable = defineTable({
 
   frozenAt: v.optional(v.number()),
   closedAt: v.optional(v.number()),
+
+  // Indicates that the sandbox fiat account group
+  // has already been provisioned.
+  fiatSandboxPreparedAt: v.optional(v.number()),
 })
   .index('by_user', ['userId'])
   .index('by_status', ['status']);
 
-// Financial ledger accounts.
+/* LEDGER ACCOUNTS */
 
 export const ledgerAccountsTable = defineTable({
   accountKey: v.string(),
 
   assetId: v.id('walletAssets'),
 
-  // Investor accounts require a wallet ID.
-  // Platform accounts do not have an investor owner.
   walletId: v.optional(v.id('wallets')),
 
   kind: ledgerAccountKind,
   normalSide: ledgerNormalSide,
 
-  // Canonical non-negative integer string.
   balanceAtomic: v.string(),
 
   createdAt: v.number(),
