@@ -27,6 +27,11 @@ import {
   paymentVerificationsTable,
 } from './payments/table';
 
+import {
+  mockSettlementStatementsTable,
+  settlementReconciliationsTable,
+} from './payments/settlement_table';
+
 export const userRole = v.union(
   v.literal('investor'),
   v.literal('admin'),
@@ -102,6 +107,7 @@ export default defineSchema({
 
     createdAt: v.number(),
     updatedAt: v.number(),
+
     lastLoginAt: v.optional(v.number()),
 
     suspendedAt: v.optional(v.number()),
@@ -156,7 +162,6 @@ export default defineSchema({
     sentAt: v.optional(v.number()),
     consumedAt: v.optional(v.number()),
     invalidatedAt: v.optional(v.number()),
-
     resendMessageId: v.optional(v.string()),
   })
     .index('by_challenge_id', ['challengeId'])
@@ -208,8 +213,12 @@ export default defineSchema({
   /* PAYMENTS */
 
   deposits: depositsTable,
-
   mockPaymentReceipts: mockPaymentReceiptsTable,
-
   paymentVerifications: paymentVerificationsTable,
+
+  /* SETTLEMENT */
+
+  mockSettlementStatements: mockSettlementStatementsTable,
+
+  settlementReconciliations: settlementReconciliationsTable,
 });
