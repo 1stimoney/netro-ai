@@ -14,9 +14,7 @@ import { getInvestorIdentity, requireInvestor } from '../auth/identity';
 import { isAuthEmailAllowed } from '../auth/policy';
 
 import { readAccountGroup } from '../wallet/accounts';
-
 import { getUsdSandboxAsset } from '../wallet/usd';
-
 import { parseDisplayAmount } from '../wallet/amounts';
 
 import {
@@ -27,17 +25,13 @@ import {
 
 import { depositOutcome } from './table';
 
-/* ========================================
-   DEPOSIT POLICY
-======================================== */
+import { recordMockOutcome } from './verification';
 
 export const DEPOSIT_POLICY = {
   currency: 'USD',
-
   decimals: 2,
 
   expiresAfterMs: 30 * 60 * 1000,
-
   hourlyWindowMs: 60 * 60 * 1000,
 
   maximumPending: 5,
@@ -56,9 +50,7 @@ function requirePaymentEnvironment() {
   }
 }
 
-/* ========================================
-   REQUEST VALIDATION
-======================================== */
+/* REQUEST VALIDATION */
 
 function validateRequestKey(requestKey: string) {
   if (!/^[a-f0-9]{32}$/.test(requestKey)) {
@@ -80,9 +72,7 @@ function buildReference(userId: Id<'users'>, requestKey: string) {
   return `dep_${userId}_${requestKey}`;
 }
 
-/* ========================================
-   WALLET ELIGIBILITY
-======================================== */
+/* WALLET ELIGIBILITY */
 
 async function requireReadyWallet(ctx: QueryCtx, user: Doc<'users'>) {
   if (
@@ -134,15 +124,10 @@ async function requireReadyWallet(ctx: QueryCtx, user: Doc<'users'>) {
     fail('Wallet accounting records are unavailable.');
   }
 
-  return {
-    wallet,
-    asset,
-  };
+  return { wallet, asset };
 }
 
-/* ========================================
-   SAFE DEPOSIT RESPONSE
-======================================== */
+/* SAFE DEPOSIT RESPONSE */
 
 function serializeDeposit(deposit: Doc<'deposits'>) {
   return {
@@ -159,7 +144,6 @@ function serializeDeposit(deposit: Doc<'deposits'>) {
     amountAtomic: deposit.amountAtomic,
 
     status: deposit.status,
-
     simulated: deposit.simulated,
 
     settlementVerified: deposit.settlementVerified,
@@ -173,9 +157,7 @@ function serializeDeposit(deposit: Doc<'deposits'>) {
   };
 }
 
-/* ========================================
-   DEPOSIT LOOKUP
-======================================== */
+/* DEPOSIT LOOKUP */
 
 async function findByReference(ctx: QueryCtx, reference: string) {
   return await ctx.db
@@ -184,9 +166,7 @@ async function findByReference(ctx: QueryCtx, reference: string) {
     .unique();
 }
 
-/* ========================================
-   CREATE DEPOSIT
-======================================== */
+/* CREATE DEPOSIT */
 
 export const create = mutation({
   args: {
@@ -203,16 +183,13 @@ export const create = mutation({
 
     const amountAtomic = parseDepositAmount(args.amount);
 
-    // The provider validates the reference, currency
-    // and permitted amount limits.
-
     const payment = createMockPayment({
       reference,
       currency: 'USD',
       amountAtomic,
     });
 
-    /* IDEMPOTENCY CHECK */
+    /* IDEMPOTENCY */
 
     const existing = await ctx.db
       .query('deposits')
@@ -242,8 +219,6 @@ export const create = mutation({
       };
     }
 
-    /* WALLET VALIDATION */
-
     const { wallet, asset } = await requireReadyWallet(ctx, user);
 
     const now = Date.now();
@@ -263,7 +238,7 @@ export const create = mutation({
       fail('Hourly deposit request limit reached.');
     }
 
-    /* ACTIVE PENDING DEPOSIT LIMIT */
+    /* ACTIVE PENDING LIMIT */
 
     const pending = await ctx.db
       .query('deposits')
@@ -276,7 +251,7 @@ export const create = mutation({
       fail('Too many pending deposit requests.');
     }
 
-    /* PERSIST DEPOSIT */
+    /* CREATE PENDING PAYMENT */
 
     const depositId = await ctx.db.insert('deposits', {
       userId: user._id,
@@ -321,9 +296,7 @@ export const create = mutation({
   },
 });
 
-/* ========================================
-   RETRIEVE INDIVIDUAL DEPOSIT
-======================================== */
+/* GET INVESTOR DEPOSIT */
 
 export const get = query({
   args: {
@@ -333,9 +306,7 @@ export const get = query({
   handler: async (ctx, args) => {
     const identity = await getInvestorIdentity(ctx);
 
-    if (!identity) {
-      return null;
-    }
+    if (!identity) return null;
 
     const deposit = await ctx.db.get(args.depositId);
 
@@ -347,9 +318,7 @@ export const get = query({
   },
 });
 
-/* ========================================
-   INVESTOR DEPOSIT HISTORY
-======================================== */
+/* RECENT DEPOSITS */
 
 export const list = query({
   args: {},
@@ -357,9 +326,7 @@ export const list = query({
   handler: async (ctx) => {
     const identity = await getInvestorIdentity(ctx);
 
-    if (!identity) {
-      return null;
-    }
+    if (!identity) return null;
 
     const records = await ctx.db
       .query('deposits')
@@ -371,17 +338,11 @@ export const list = query({
   },
 });
 
-/* ========================================
-   INTERNAL MOCK PAYMENT RESOLUTION
-
-   Not accessible through the public client.
-   Does not settle or credit financial funds.
-======================================== */
+/* INTERNAL PAYMENT RESOLUTION */
 
 export const resolve = internalMutation({
   args: {
     depositId: v.id('deposits'),
-
     outcome: depositOutcome,
   },
 
@@ -408,12 +369,19 @@ export const resolve = internalMutation({
 
     const indexedDeposit = await findByReference(ctx, deposit.reference);
 
-    if (indexedDeposit?._id !== deposit._id) {
+    const indexedRequest = await ctx.db
+      .query('deposits')
+      .withIndex('by_user_request', (q) =>
+        q.eq('userId', deposit.userId).eq('requestKey', deposit.requestKey),
+      )
+      .unique();
+
+    if (
+      indexedDeposit?._id !== deposit._id ||
+      indexedRequest?._id !== deposit._id
+    ) {
       fail('Deposit reference is inconsistent.');
     }
-
-    // Only use the persisted payment amount and identity.
-    // No outcome request can change the amount or owner.
 
     const payment = resolveMockPayment(
       {
@@ -432,7 +400,7 @@ export const resolve = internalMutation({
       args.outcome,
     );
 
-    /* TERMINAL OUTCOME RETRY */
+    /* TERMINAL RETRIES */
 
     if (deposit.status === payment.status) {
       return {
@@ -443,7 +411,7 @@ export const resolve = internalMutation({
 
     const now = Date.now();
 
-    /* EXPIRATION RULES */
+    /* EXPIRY */
 
     if (payment.status === 'expired' && now < deposit.expiresAt) {
       fail('The deposit has not expired yet.');
@@ -453,7 +421,7 @@ export const resolve = internalMutation({
       fail('The deposit deadline has passed. Resolve it as expired.');
     }
 
-    /* REVALIDATE BEFORE SIMULATED SUCCESS */
+    /* REVALIDATE SUCCESS ELIGIBILITY */
 
     if (payment.status === 'succeeded') {
       const user = await ctx.db.get(deposit.userId);
@@ -469,10 +437,14 @@ export const resolve = internalMutation({
       }
     }
 
-    /* ATOMIC STATUS UPDATE */
+    /* RECORD SIMULATED PROVIDER RECEIPT */
+
+    await recordMockOutcome(ctx, deposit, args.outcome, now);
+
+    /* UPDATE PAYMENT ATOMICALLY */
 
     await ctx.db.patch(deposit._id, {
-      status: payment.status,
+      status: args.outcome,
 
       updatedAt: now,
       resolvedAt: now,

@@ -21,7 +21,11 @@ import {
   ledgerTransactionsTable,
 } from './wallet/ledger_table';
 
-import { depositsTable } from './payments/table';
+import {
+  depositsTable,
+  mockPaymentReceiptsTable,
+  paymentVerificationsTable,
+} from './payments/table';
 
 export const userRole = v.union(
   v.literal('investor'),
@@ -98,7 +102,6 @@ export default defineSchema({
 
     createdAt: v.number(),
     updatedAt: v.number(),
-
     lastLoginAt: v.optional(v.number()),
 
     suspendedAt: v.optional(v.number()),
@@ -108,7 +111,7 @@ export default defineSchema({
     .index('by_role', ['role'])
     .index('by_status', ['status']),
 
-  /* AUTHENTICATED SESSIONS */
+  /* SESSIONS */
 
   sessions: defineTable({
     userId: v.id('users'),
@@ -134,7 +137,6 @@ export default defineSchema({
 
   emailVerifications: defineTable({
     challengeId: v.string(),
-
     email: v.string(),
 
     purpose: verificationPurpose,
@@ -146,7 +148,7 @@ export default defineSchema({
     maxAttempts: v.number(),
 
     status: verificationStatus,
-    deliveryStatus: deliveryStatus,
+    deliveryStatus,
 
     createdAt: v.number(),
     expiresAt: v.number(),
@@ -162,11 +164,10 @@ export default defineSchema({
     .index('by_email_purpose_status', ['email', 'purpose', 'status'])
     .index('by_expires_at', ['expiresAt']),
 
-  /* AUTHENTICATION RATE LIMITS */
+  /* RATE LIMITS */
 
   authRateLimits: defineTable({
     scope: rateLimitScope,
-
     identifierHash: v.string(),
 
     count: v.number(),
@@ -186,31 +187,29 @@ export default defineSchema({
 
   notifications: notificationsTable,
 
-  /* PERSONAL INFORMATION */
+  /* PROFILE */
 
   personalDetails: personalDetailsTable,
 
-  /* IDENTITY VERIFICATION */
+  /* KYC */
 
   kycApplications: kycApplicationsTable,
-
   kycDocuments: kycDocumentsTable,
-
   kycReviewEvents: kycReviewEventsTable,
 
-  /* WALLET INFRASTRUCTURE */
+  /* WALLET AND LEDGER */
 
   walletAssets: walletAssetsTable,
-
   wallets: walletsTable,
-
   ledgerAccounts: ledgerAccountsTable,
-
   ledgerTransactions: ledgerTransactionsTable,
-
   ledgerPostings: ledgerPostingsTable,
 
   /* PAYMENTS */
 
   deposits: depositsTable,
+
+  mockPaymentReceipts: mockPaymentReceiptsTable,
+
+  paymentVerifications: paymentVerificationsTable,
 });

@@ -16,35 +16,31 @@ export const depositOutcome = v.union(
   v.literal('expired'),
 );
 
+/* DEPOSIT REQUESTS */
+
 export const depositsTable = defineTable({
-  // Ownership
   userId: v.id('users'),
   walletId: v.id('wallets'),
   assetId: v.id('walletAssets'),
 
-  // Transaction identity
   requestKey: v.string(),
   reference: v.string(),
   providerReference: v.string(),
 
-  // Sandbox payment configuration
   provider: v.literal('mock'),
   environment: v.literal('sandbox'),
   simulated: v.literal(true),
 
   paymentMethod: v.literal('card'),
 
-  // Exact amount in US cents
   currency: v.literal('USD'),
   amountAtomic: v.string(),
 
   status: depositStatus,
 
-  // Financial operations remain disabled
   settlementVerified: v.literal(false),
   ledgerCredited: v.literal(false),
 
-  // Lifecycle timestamps
   createdAt: v.number(),
   updatedAt: v.number(),
   expiresAt: v.number(),
@@ -55,3 +51,61 @@ export const depositsTable = defineTable({
   .index('by_user_created_at', ['userId', 'createdAt'])
   .index('by_user_status_expiry', ['userId', 'status', 'expiresAt'])
   .index('by_status_expiry', ['status', 'expiresAt']);
+
+/* SIMULATED PROVIDER RECEIPTS */
+
+export const mockPaymentReceiptsTable = defineTable({
+  depositId: v.id('deposits'),
+
+  userId: v.id('users'),
+  walletId: v.id('wallets'),
+  assetId: v.id('walletAssets'),
+
+  reference: v.string(),
+  providerReference: v.string(),
+
+  provider: v.literal('mock'),
+  environment: v.literal('sandbox'),
+  simulated: v.literal(true),
+
+  currency: v.literal('USD'),
+  amountAtomic: v.string(),
+
+  outcome: depositOutcome,
+
+  resolvedAt: v.number(),
+})
+  .index('by_deposit', ['depositId'])
+  .index('by_provider_reference', ['providerReference']);
+
+/* PAYMENT VERIFICATION RECORDS */
+
+export const paymentVerificationsTable = defineTable({
+  depositId: v.id('deposits'),
+  receiptId: v.id('mockPaymentReceipts'),
+
+  userId: v.id('users'),
+  walletId: v.id('wallets'),
+  assetId: v.id('walletAssets'),
+
+  reference: v.string(),
+  providerReference: v.string(),
+
+  provider: v.literal('mock'),
+  environment: v.literal('sandbox'),
+  simulated: v.literal(true),
+
+  currency: v.literal('USD'),
+  amountAtomic: v.string(),
+
+  outcome: depositOutcome,
+
+  verificationMethod: v.literal('mock_receipt_match'),
+  verificationVersion: v.literal(1),
+
+  resolvedAt: v.number(),
+  verifiedAt: v.number(),
+})
+  .index('by_deposit', ['depositId'])
+  .index('by_receipt', ['receiptId'])
+  .index('by_provider_reference', ['providerReference']);
