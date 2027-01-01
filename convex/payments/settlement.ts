@@ -1,4 +1,6 @@
-import { internalMutation } from '../_generated/server';
+import { internalMutation, type MutationCtx } from '../_generated/server';
+
+import type { Doc } from '../_generated/dataModel';
 
 import { ConvexError, v } from 'convex/values';
 
@@ -11,19 +13,10 @@ import {
   matchesSettlementIdentity,
 } from './settlement_eligibility';
 
+import { isMockLedgerCreditEnabled, creditReconciledDeposit } from './credit';
+
 function fail(message: string): never {
   throw new ConvexError(message);
-}
-
-/* SETTLEMENT REFERENCE VALIDATION */
-
-function validateSettlementReference(reference: string) {
-  if (
-    reference.length > 100 ||
-    !/^mock-settle:[A-Za-z0-9_-]+$/.test(reference)
-  ) {
-    fail('Invalid mock settlement reference.');
-  }
 }
 
 function validateStatement(
@@ -31,7 +24,12 @@ function validateStatement(
   settlementReference: string,
   amountAtomic: string,
 ) {
-  validateSettlementReference(settlementReference);
+  if (
+    settlementReference.length > 100 ||
+    !/^mock-settle:[A-Za-z0-9_-]+$/.test(settlementReference)
+  ) {
+    fail('Invalid mock settlement reference.');
+  }
 
   if (!/^mock:dep_[A-Za-z0-9]+_[a-f0-9]{32}$/.test(providerReference)) {
     fail('Invalid mock provider reference.');
@@ -44,17 +42,13 @@ function validateStatement(
   });
 }
 
-/* ========================================
-   RECORD MOCK SETTLEMENT STATEMENT
-======================================== */
+/* IMPORT SIMULATED SETTLEMENT STATEMENT */
 
 export const recordStatement = internalMutation({
   args: {
     providerReference: v.string(),
     settlementReference: v.string(),
-
     currency: v.literal('USD'),
-
     amountAtomic: v.string(),
   },
 
@@ -81,8 +75,6 @@ export const recordStatement = internalMutation({
       )
       .unique();
 
-    /* DUPLICATE PROTECTION */
-
     if (bySettlement || byProvider) {
       if (
         !bySettlement ||
@@ -96,22 +88,15 @@ export const recordStatement = internalMutation({
 
       return {
         created: false,
-
         statementId: bySettlement._id,
-
         settlementReference: bySettlement.settlementReference,
-
         amountAtomic: bySettlement.amountAtomic,
-
         simulated: true as const,
       };
     }
 
-    /* PERSIST SIMULATED STATEMENT */
-
     const statementId = await ctx.db.insert('mockSettlementStatements', {
       settlementReference: args.settlementReference,
-
       providerReference: args.providerReference,
 
       provider: 'mock',
@@ -119,32 +104,72 @@ export const recordStatement = internalMutation({
       simulated: true,
 
       currency: 'USD',
-
       amountAtomic: args.amountAtomic,
       feeAtomic: '0',
 
       source: 'manual_mock_statement',
-
       recordedAt: Date.now(),
     });
 
     return {
       created: true,
-
       statementId,
-
       settlementReference: args.settlementReference,
-
       amountAtomic: args.amountAtomic,
-
       simulated: true as const,
     };
   },
 });
 
-/* ========================================
-   RECONCILE VERIFIED MOCK PAYMENT
-======================================== */
+/* FINALIZE RECONCILIATION */
+
+async function finalizeReconciliation(
+  ctx: MutationCtx,
+  reconciliation: Doc<'settlementReconciliations'>,
+  created: boolean,
+) {
+  let newlyCredited = false;
+
+  if (isMockLedgerCreditEnabled()) {
+    const credit = await creditReconciledDeposit(ctx, reconciliation);
+
+    newlyCredited = credit.credited;
+  }
+
+  const deposit = await ctx.db.get(reconciliation.depositId);
+
+  if (!deposit) {
+    fail('Reconciled deposit is unavailable.');
+  }
+
+  return {
+    created,
+
+    depositId: deposit._id,
+    statementId: reconciliation.statementId,
+    reconciliationId: reconciliation._id,
+
+    amountAtomic: reconciliation.amountAtomic,
+    currency: 'USD' as const,
+
+    status: 'reconciled' as const,
+    simulated: true as const,
+
+    simulatedSettlementReconciled: true as const,
+    realSettlementVerified: false as const,
+
+    ledgerCredited: deposit.ledgerCredited,
+    newlyCredited,
+
+    ledgerTransactionId: deposit.ledgerTransactionId ?? null,
+
+    creditedAt: deposit.creditedAt ?? null,
+
+    reconciledAt: reconciliation.reconciledAt,
+  };
+}
+
+/* RECONCILE VERIFIED MOCK PAYMENT */
 
 export const reconcile = internalMutation({
   args: {
@@ -156,8 +181,6 @@ export const reconcile = internalMutation({
       ctx,
       args.depositId,
     );
-
-    /* RETRIEVE SETTLEMENT STATEMENT */
 
     const statement = await ctx.db
       .query('mockSettlementStatements')
@@ -216,7 +239,7 @@ export const reconcile = internalMutation({
       fail('Invalid settlement statement timestamp.');
     }
 
-    /* RECONCILIATION DUPLICATE PROTECTION */
+    /* DUPLICATE RECONCILIATION PROTECTION */
 
     const byDeposit = await ctx.db
       .query('settlementReconciliations')
@@ -244,27 +267,7 @@ export const reconcile = internalMutation({
 
     const identity = settlementIdentity(deposit);
 
-    const response = {
-      depositId: deposit._id,
-
-      statementId: statement._id,
-
-      amountAtomic: deposit.amountAtomic,
-
-      currency: 'USD' as const,
-
-      status: 'reconciled' as const,
-
-      simulated: true as const,
-
-      simulatedSettlementReconciled: true as const,
-
-      realSettlementVerified: false as const,
-
-      ledgerCredited: deposit.ledgerCredited,
-    };
-
-    /* RETURN EXISTING RECONCILIATION */
+    /* RETRY EXISTING RECONCILIATION */
 
     if (byDeposit || byVerification || byStatement || byReference) {
       if (
@@ -296,47 +299,43 @@ export const reconcile = internalMutation({
         fail('Existing reconciliation is inconsistent.');
       }
 
-      return {
-        ...response,
-
-        reconciliationId: byDeposit._id,
-
-        reconciledAt: byDeposit.reconciledAt,
-
-        created: false,
-      };
+      return await finalizeReconciliation(ctx, byDeposit, false);
     }
 
-    /* PERSIST RECONCILIATION */
+    /* CREATE RECONCILIATION */
+
+    if (
+      deposit.ledgerCredited ||
+      deposit.ledgerTransactionId !== undefined ||
+      deposit.creditedAt !== undefined
+    ) {
+      fail('Unexpected existing deposit credit.');
+    }
 
     const reconciliationId = await ctx.db.insert('settlementReconciliations', {
       ...identity,
 
       receiptId: receipt._id,
-
       verificationId: verification._id,
-
       statementId: statement._id,
 
       settlementReference: statement.settlementReference,
 
       feeAtomic: '0',
-
       status: 'reconciled',
-
       reconciliationVersion: 1,
 
       reconciledAt: now,
     });
 
-    return {
-      ...response,
+    const reconciliation = await ctx.db.get(reconciliationId);
 
-      reconciliationId,
+    if (!reconciliation) {
+      fail('Reconciliation could not be confirmed.');
+    }
 
-      reconciledAt: now,
+    /* ATOMIC RECONCILIATION AND CREDIT */
 
-      created: true,
-    };
+    return await finalizeReconciliation(ctx, reconciliation, true);
   },
 });

@@ -241,11 +241,13 @@ function CheckoutDetails({ deposit }: { deposit: Deposit }) {
         </p>
 
         <p className='mt-2 text-xs leading-relaxed text-muted'>
-          {deposit.status === 'pending'
-            ? 'Waiting for the development operator to resolve this simulated payment.'
-            : successful
-              ? 'The simulated payment succeeded. Settlement has not been verified and no balance has been credited.'
-              : 'This simulated payment has ended without crediting your wallet.'}
+          {deposit.ledgerCredited
+            ? `${formatUsd(deposit.amountAtomic)} has been credited to your simulated USD wallet. No real funds were received.`
+            : deposit.status === 'pending'
+              ? 'Waiting for the development operator to resolve this simulated payment.'
+              : successful
+                ? 'The simulated payment succeeded. Awaiting reconciliation and wallet credit.'
+                : 'This simulated payment has ended without crediting your wallet.'}
         </p>
       </div>
 
@@ -266,8 +268,8 @@ function CheckoutDetails({ deposit }: { deposit: Deposit }) {
           ['Payment method', 'Simulated card'],
           ['Created (UTC)', formatDate(deposit.createdAt)],
           ['Deadline (UTC)', formatDate(deposit.expiresAt)],
-          ['Settlement', 'Not verified'],
-          ['Wallet credited', 'No'],
+          ['Real settlement', 'Not verified'],
+          ['Simulated wallet credited', deposit.ledgerCredited ? 'Yes' : 'No'],
         ].map(([label, value]) => (
           <div key={label} className='flex justify-between gap-3'>
             <dt className='text-muted'>{label}</dt>
@@ -607,7 +609,8 @@ function DepositContent({
           <p className='text-sm font-semibold'>Development sandbox</p>
 
           <p className='mt-1 text-xs leading-relaxed text-muted'>
-            No real payments, card credentials, or wallet credits are involved.
+            Only simulated wallet credits are supported. No real payments or
+            card credentials are involved.
           </p>
         </div>
       </div>
@@ -827,10 +830,9 @@ function DepositContent({
         <Info size={20} className='shrink-0 text-primary' aria-hidden='true' />
 
         <p className='text-xs leading-relaxed text-muted'>
-          Payment completion and financial settlement are separate operations.
-          Successful simulated payments will not change your wallet balance
-          until the development settlement and ledger integration is
-          implemented.
+          Successful simulated payments are credited only after payment
+          verification and settlement reconciliation. All credited balances
+          remain development-only and have no monetary or redemption value.
         </p>
       </div>
     </section>

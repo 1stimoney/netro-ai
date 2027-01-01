@@ -1,6 +1,6 @@
 import { internalMutation, type MutationCtx } from '../_generated/server';
 
-import type { Doc, Id } from '../_generated/dataModel';
+import type { Doc } from '../_generated/dataModel';
 
 import { ConvexError, v } from 'convex/values';
 
@@ -291,7 +291,7 @@ export const verify = internalMutation({
       eligibleForSimulatedSettlement: receipt.outcome === 'succeeded',
 
       settlementVerified: false as const,
-      ledgerCredited: false as const,
+      ledgerCredited: deposit.ledgerCredited,
     };
 
     if (byDeposit || byReceipt || byReference) {

@@ -16,8 +16,6 @@ export const depositOutcome = v.union(
   v.literal('expired'),
 );
 
-/* DEPOSIT REQUESTS */
-
 export const depositsTable = defineTable({
   userId: v.id('users'),
   walletId: v.id('wallets'),
@@ -30,7 +28,6 @@ export const depositsTable = defineTable({
   provider: v.literal('mock'),
   environment: v.literal('sandbox'),
   simulated: v.literal(true),
-
   paymentMethod: v.literal('card'),
 
   currency: v.literal('USD'),
@@ -38,8 +35,13 @@ export const depositsTable = defineTable({
 
   status: depositStatus,
 
+  // Real settlement is never verified in mock mode.
   settlementVerified: v.literal(false),
-  ledgerCredited: v.literal(false),
+
+  // Simulated ledger credit.
+  ledgerCredited: v.boolean(),
+  ledgerTransactionId: v.optional(v.id('ledgerTransactions')),
+  creditedAt: v.optional(v.number()),
 
   createdAt: v.number(),
   updatedAt: v.number(),
@@ -51,8 +53,6 @@ export const depositsTable = defineTable({
   .index('by_user_created_at', ['userId', 'createdAt'])
   .index('by_user_status_expiry', ['userId', 'status', 'expiresAt'])
   .index('by_status_expiry', ['status', 'expiresAt']);
-
-/* SIMULATED PROVIDER RECEIPTS */
 
 export const mockPaymentReceiptsTable = defineTable({
   depositId: v.id('deposits'),
@@ -77,8 +77,6 @@ export const mockPaymentReceiptsTable = defineTable({
 })
   .index('by_deposit', ['depositId'])
   .index('by_provider_reference', ['providerReference']);
-
-/* PAYMENT VERIFICATION RECORDS */
 
 export const paymentVerificationsTable = defineTable({
   depositId: v.id('deposits'),

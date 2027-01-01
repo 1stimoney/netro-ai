@@ -20,6 +20,7 @@ beforeEach(() => {
 
   vi.stubEnv('AUTH_SESSION_PREVIEW_ENABLED', 'true');
   vi.stubEnv('AUTH_REGISTRATION_MODE', 'multi_user_dev');
+  vi.stubEnv('PAYMENT_DEV_LEDGER_CREDIT_ENABLED', 'false');
 
   vi.stubEnv('WALLET_DEV_PROVISIONING_ENABLED', 'true');
   vi.stubEnv('WALLET_DEV_FIAT_ENABLED', 'true');
