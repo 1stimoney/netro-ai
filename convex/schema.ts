@@ -10,6 +10,12 @@ import {
   kycReviewEventsTable,
 } from './kyc/table';
 
+import {
+  walletAssetsTable,
+  walletsTable,
+  ledgerAccountsTable,
+} from './wallet/table';
+
 export const userRole = v.union(
   v.literal('investor'),
   v.literal('admin'),
@@ -182,4 +188,12 @@ export default defineSchema({
   kycDocuments: kycDocumentsTable,
 
   kycReviewEvents: kycReviewEventsTable,
+
+  // Financial infrastructure.
+
+  walletAssets: walletAssetsTable,
+
+  wallets: walletsTable,
+
+  ledgerAccounts: ledgerAccountsTable,
 });
