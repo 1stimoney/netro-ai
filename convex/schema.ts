@@ -15,6 +15,10 @@ import {
   walletsTable,
   ledgerAccountsTable,
 } from './wallet/table';
+import {
+  ledgerPostingsTable,
+  ledgerTransactionsTable,
+} from './wallet/ledger_table';
 
 export const userRole = v.union(
   v.literal('investor'),
@@ -196,4 +200,8 @@ export default defineSchema({
   wallets: walletsTable,
 
   ledgerAccounts: ledgerAccountsTable,
+
+  ledgerTransactions: ledgerTransactionsTable,
+
+  ledgerPostings: ledgerPostingsTable,
 });
