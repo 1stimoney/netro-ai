@@ -2,10 +2,13 @@ import type { Metadata } from 'next';
 
 import { requireInvestorSession } from '@/lib/auth/guards';
 
-import WorkspacePlaceholder from '@/components/dashboard/workspace-placeholder';
+import WalletWorkspace from '@/components/wallet/wallet-workspace';
 
 export const metadata: Metadata = {
   title: 'Wallet',
+
+  description: 'View your Netro AI wallet and recorded asset balances.',
+
   robots: {
     index: false,
     follow: false,
@@ -15,5 +18,5 @@ export const metadata: Metadata = {
 export default async function WalletPage() {
   await requireInvestorSession();
 
-  return <WorkspacePlaceholder section='wallet' />;
+  return <WalletWorkspace />;
 }

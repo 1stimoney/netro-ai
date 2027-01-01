@@ -16,8 +16,6 @@ import { api } from '@/convex/_generated/api';
 
 import { LiquidCore, LiquidSkeleton } from '@/components/liquid/liquid-loading';
 
-import type { WalletSummaryData } from '@/lib/wallet/types';
-
 import ProfileCompletion from '@/components/profile/profile-completion';
 
 import WalletSummary from './wallet-summary';
@@ -29,13 +27,6 @@ import { getVerificationStatusLabel } from '@/components/kyc/verification_status
 /* ========================================
    DASHBOARD CONFIGURATION
 ======================================== */
-
-const unavailableWallet: WalletSummaryData = {
-  status: 'unavailable',
-  availableBalance: null,
-  totalInvested: null,
-  investmentReturns: null,
-};
 
 const dashboardGridClassName = `
   grid min-w-0 grid-cols-1 items-start gap-7
@@ -361,7 +352,7 @@ export default function DashboardOverview() {
 
       <div className={dashboardGridClassName}>
         <div className='min-w-0'>
-          <WalletSummary data={unavailableWallet} />
+          <WalletSummary />
         </div>
 
         <div className='min-w-0'>

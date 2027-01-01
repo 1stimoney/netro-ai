@@ -1,11 +1,10 @@
-/* ========================================
-   NETRO AI — WALLET SUMMARY TYPES
-======================================== */
+import type { FunctionReturnType } from 'convex/server';
+import type { api } from '../../convex/_generated/api';
 
-export interface WalletSummaryData {
-  status: 'unavailable';
+export type WalletSummaryData = NonNullable<
+  FunctionReturnType<typeof api.wallet.provisioning.current>
+>;
 
-  availableBalance: null;
-  totalInvested: null;
-  investmentReturns: null;
-}
+export type WalletBalances = NonNullable<WalletSummaryData['balances']>;
+
+export type WalletAsset = NonNullable<WalletSummaryData['asset']>;
