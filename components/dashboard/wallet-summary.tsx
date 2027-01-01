@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 
 import { useQuery } from 'convex/react';
+
 import { ArrowUpRight } from 'lucide-react';
 
 import { api } from '@/convex/_generated/api';
@@ -15,7 +16,7 @@ import WalletBalanceCard from '@/components/wallet/wallet-balance-card';
 export default function WalletSummary() {
   const [visible, setVisible] = useState(true);
 
-  const data = useQuery(api.wallet.provisioning.current, {});
+  const data = useQuery(api.wallet.usd.current, {});
 
   return (
     <section

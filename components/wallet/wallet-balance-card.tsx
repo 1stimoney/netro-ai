@@ -110,10 +110,6 @@ function getWalletMessage(data: WalletSummaryData | null) {
     return 'Wallet service unavailable';
   }
 
-  if (data.status === 'not_provisioned') {
-    return 'Wallet not yet prepared';
-  }
-
   if (data.walletStatus === 'frozen') {
     return 'Wallet frozen';
   }
@@ -123,10 +119,14 @@ function getWalletMessage(data: WalletSummaryData | null) {
   }
 
   if (data.asset?.status === 'disabled') {
-    return 'Asset disabled';
+    return 'USD asset disabled';
   }
 
-  return 'Synthetic test units · No monetary value';
+  if (data.status === 'not_provisioned') {
+    return 'USD wallet not yet prepared';
+  }
+
+  return 'Simulated USD · No monetary value';
 }
 
 export default function WalletBalanceCard({
@@ -141,23 +141,21 @@ export default function WalletBalanceCard({
 
   function format(value?: string) {
     return value !== undefined && asset
-      ? formatWalletAmount(value, asset.decimals)
+      ? `$${formatWalletAmount(value, asset.decimals)}`
       : null;
   }
 
   const available = format(balances?.availableAtomic);
-  const pending = format(balances?.pendingAtomic);
-  const reserved = format(balances?.reservedAtomic);
 
   const metrics = [
     {
       label: 'Pending balance',
-      value: pending,
+      value: format(balances?.pendingAtomic),
       icon: Clock3,
     },
     {
       label: 'Reserved balance',
-      value: reserved,
+      value: format(balances?.reservedAtomic),
       icon: LockKeyhole,
     },
   ];
@@ -179,7 +177,7 @@ export default function WalletBalanceCard({
             </div>
 
             <div>
-              <h3 className='text-sm font-medium'>Digital wallet</h3>
+              <h3 className='text-sm font-medium'>USD wallet</h3>
 
               <p className='mt-1 text-xs text-gray-400'>
                 Netro AI · Development
@@ -191,7 +189,9 @@ export default function WalletBalanceCard({
             type='button'
             disabled={!balances}
             onClick={onToggleVisibility}
-            aria-label='Hide wallet balances'
+            aria-label={
+              visible ? 'Hide wallet balances' : 'Show wallet balances'
+            }
             aria-pressed={!visible}
             className='flex size-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-indigo-300 disabled:opacity-40'>
             {visible ? (
@@ -206,26 +206,16 @@ export default function WalletBalanceCard({
           <p className='text-xs text-gray-400'>Available balance</p>
 
           <div className='mt-2'>
-            <BalanceDisplay
-              value={
-                available !== null && asset
-                  ? `${available} ${asset.symbol}`
-                  : null
-              }
-              visible={visible}
-              large
-            />
+            <BalanceDisplay value={available} visible={visible} large />
           </div>
 
-          <p className='mt-3 text-xs leading-relaxed text-indigo-200'>
-            {getWalletMessage(data)}
-          </p>
+          <div className='mt-3 flex flex-wrap items-center gap-2'>
+            <span className='rounded-full border border-indigo-300/20 bg-indigo-400/10 px-2.5 py-1 text-[10px] font-medium text-indigo-200'>
+              USD · Sandbox
+            </span>
 
-          {balances && (
-            <p className='mt-1 text-[11px] text-gray-400'>
-              Development accounting records only
-            </p>
-          )}
+            <p className='text-xs text-gray-400'>{getWalletMessage(data)}</p>
+          </div>
         </div>
 
         <div className='relative mt-7 grid grid-cols-2 gap-4 border-t border-white/10 pt-6'>
@@ -254,8 +244,14 @@ export default function WalletBalanceCard({
 
         <div className='relative mt-7 grid grid-cols-2 gap-3'>
           {[
-            { label: 'Deposit', icon: ArrowDownLeft },
-            { label: 'Withdraw', icon: ArrowUpRight },
+            {
+              label: 'Deposit',
+              icon: ArrowDownLeft,
+            },
+            {
+              label: 'Withdraw',
+              icon: ArrowUpRight,
+            },
           ].map((action) => {
             const Icon = action.icon;
 
@@ -267,6 +263,7 @@ export default function WalletBalanceCard({
                 aria-describedby={noticeId}
                 className='flex min-h-12 cursor-not-allowed items-center justify-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 text-xs font-medium text-gray-400 sm:text-sm'>
                 <Icon size={18} aria-hidden='true' />
+
                 {action.label}
               </button>
             );
@@ -278,7 +275,7 @@ export default function WalletBalanceCard({
         id={noticeId}
         className='mt-4 flex items-center justify-center gap-1.5 text-center text-[11px] leading-relaxed text-muted'>
         <LockKeyhole size={12} className='shrink-0' aria-hidden='true' />
-        Financial services are not enabled yet.
+        Simulated balances. Real payments disabled.
       </p>
     </div>
   );

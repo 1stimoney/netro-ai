@@ -2,7 +2,7 @@ import type { FunctionReturnType } from 'convex/server';
 import type { api } from '../../convex/_generated/api';
 
 export type WalletSummaryData = NonNullable<
-  FunctionReturnType<typeof api.wallet.provisioning.current>
+  FunctionReturnType<typeof api.wallet.usd.current>
 >;
 
 export type WalletBalances = NonNullable<WalletSummaryData['balances']>;

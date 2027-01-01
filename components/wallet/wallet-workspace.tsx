@@ -4,16 +4,17 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 
 import { useMutation, useQuery } from 'convex/react';
+
 import { ConvexError } from 'convex/values';
 
 import {
   Wallet,
-  Coins,
+  DollarSign,
   ShieldCheck,
   ArrowRight,
   ArrowUpRight,
-  LockKeyhole,
   CheckCircle2,
+  LockKeyhole,
   Info,
 } from 'lucide-react';
 
@@ -31,12 +32,15 @@ import {
 import { LiquidEmpty } from '@/components/liquid/liquid-empty';
 
 import { useLiquid } from '@/components/liquid/liquid-provider';
+
 import { useConfirm } from '@/components/liquid/liquid-confirm';
 
 import WalletBalanceCard from './wallet-balance-card';
 
 const cardClassName =
   'glass-card min-w-0 rounded-[26px] border border-border bg-white/90 p-5 sm:p-7';
+
+/* LOADING STATE */
 
 function WalletSkeleton() {
   return (
@@ -54,6 +58,8 @@ function WalletSkeleton() {
   );
 }
 
+/* WALLET PREPARATION */
+
 function WalletPreparation({
   data,
   pending,
@@ -64,27 +70,24 @@ function WalletPreparation({
   onPrepare: () => void;
 }) {
   const reasons = [
-    'Unique investor-owned wallet',
+    'Personal USD wallet',
     'Separate accounting records',
-    'Zero opening balances',
+    'Zero opening balance',
     'No real-money transactions',
   ];
 
   return (
-    <section aria-labelledby='wallet-setup-heading' className={cardClassName}>
+    <section className={cardClassName}>
       <div className='mx-auto flex size-20 items-center justify-center rounded-[26px] border border-indigo-100 bg-primary-light text-primary'>
         <Wallet size={36} strokeWidth={1.5} aria-hidden='true' />
       </div>
 
-      <h2
-        id='wallet-setup-heading'
-        className='mt-5 text-center text-xl font-semibold tracking-tight'>
-        Prepare your wallet
+      <h2 className='mt-5 text-center text-xl font-semibold tracking-tight'>
+        Prepare your USD wallet
       </h2>
 
       <p className='mx-auto mt-2 max-w-sm text-center text-xs leading-relaxed text-muted'>
-        Create your personal development wallet. No real money or cryptocurrency
-        will be deposited.
+        Set up your simulated dollar wallet for development and payment testing.
       </p>
 
       <ul className='mt-6 space-y-3'>
@@ -106,10 +109,8 @@ function WalletPreparation({
           role='status'
           className='mt-5 rounded-2xl bg-amber-50 p-4 text-xs leading-relaxed text-amber-800'>
           {!data.provisioningEnabled
-            ? 'Development wallet preparation is disabled.'
-            : data.asset?.status === 'disabled'
-              ? 'The development asset is disabled.'
-              : 'Wallet preparation requirements or platform accounting records are unavailable.'}
+            ? 'USD wallet preparation is disabled.'
+            : 'Wallet preparation requirements are unavailable or your account is restricted.'}
         </p>
       )}
 
@@ -126,7 +127,9 @@ function WalletPreparation({
   );
 }
 
-function WalletAssets({
+/* CURRENCY DETAILS */
+
+function WalletCurrency({
   data,
   visible,
 }: {
@@ -135,37 +138,35 @@ function WalletAssets({
 }) {
   const { asset, balances } = data;
 
-  if (!asset || !balances) return null;
+  if (!asset || !balances) {
+    return null;
+  }
 
   const total = visible
-    ? formatWalletAmount(balances.totalAtomic, asset.decimals)
+    ? `$${formatWalletAmount(balances.totalAtomic, asset.decimals)}`
     : '••••••';
 
   return (
-    <section aria-labelledby='wallet-assets-heading' className={cardClassName}>
+    <section className={cardClassName}>
       <div className='flex items-center justify-between gap-3'>
-        <h2 id='wallet-assets-heading' className='text-lg font-semibold'>
-          Wallet assets
-        </h2>
+        <h2 className='text-lg font-semibold'>Wallet currency</h2>
 
-        <span className='text-xs text-muted'>1 asset</span>
+        <span className='text-xs text-muted'>USD</span>
       </div>
 
       <article className='mt-5 rounded-[22px] border border-border p-4'>
-        <div className='flex items-start gap-3'>
+        <div className='flex items-center gap-3'>
           <div className='flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary'>
-            <Coins size={24} strokeWidth={1.7} aria-hidden='true' />
+            <DollarSign size={24} strokeWidth={1.7} aria-hidden='true' />
           </div>
 
           <div className='min-w-0 flex-1'>
-            <h3 className='text-sm font-semibold'>{asset.symbol}</h3>
+            <h3 className='text-sm font-semibold'>US Dollar</h3>
 
-            <p className='mt-1 text-xs leading-relaxed text-muted'>
-              {asset.name}
-            </p>
+            <p className='mt-1 text-xs text-muted'>Simulated fiat currency</p>
           </div>
 
-          <span className='shrink-0 text-[11px] font-medium text-muted'>
+          <span className='text-[11px] font-medium text-muted'>
             {asset.status === 'enabled' ? 'Configured' : 'Disabled'}
           </span>
         </div>
@@ -177,47 +178,40 @@ function WalletAssets({
             aria-label={visible ? total : 'Amount hidden'}
             className='mt-1 text-2xl font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere]'>
             {total}
-            <span className='ml-2 text-xs font-medium text-muted'>
-              {asset.symbol}
-            </span>
           </p>
         </div>
 
         <dl className='mt-5 space-y-3 border-t border-border/70 pt-4 text-xs'>
-          <div className='flex justify-between gap-3'>
-            <dt className='text-muted'>Network</dt>
-            <dd className='font-medium'>
-              {asset.networkKey === 'synthetic'
-                ? 'Synthetic'
-                : asset.networkKey}
-            </dd>
-          </div>
+          {[
+            ['Currency code', 'USD'],
+            ['Accounting precision', '2 decimals'],
+            ['Environment', 'Sandbox'],
+            ['Redemption value', 'None'],
+          ].map(([label, value]) => (
+            <div key={label} className='flex justify-between gap-3'>
+              <dt className='text-muted'>{label}</dt>
 
-          <div className='flex justify-between gap-3'>
-            <dt className='text-muted'>Decimal precision</dt>
-
-            <dd className='font-medium'>{asset.decimals}</dd>
-          </div>
-
-          <div className='flex justify-between gap-3'>
-            <dt className='text-muted'>Monetary value</dt>
-            <dd className='font-medium'>None</dd>
-          </div>
+              <dd className='font-medium'>{value}</dd>
+            </div>
+          ))}
         </dl>
       </article>
     </section>
   );
 }
 
-function WalletStatusCard({ data }: { data: WalletSummaryData }) {
-  const walletStatus = data.walletStatus;
+/* WALLET INFORMATION */
 
-  const statusLabel =
-    walletStatus === 'frozen'
+function WalletStatusCard({ data }: { data: WalletSummaryData }) {
+  const restricted =
+    data.walletStatus === 'frozen' || data.walletStatus === 'closed';
+
+  const status =
+    data.walletStatus === 'frozen'
       ? 'Frozen'
-      : walletStatus === 'closed'
+      : data.walletStatus === 'closed'
         ? 'Closed'
-        : walletStatus === 'active'
+        : data.status === 'ready'
           ? 'Prepared'
           : 'Not prepared';
 
@@ -227,43 +221,32 @@ function WalletStatusCard({ data }: { data: WalletSummaryData }) {
 
       <dl className='mt-5 divide-y divide-border/70'>
         {[
-          {
-            label: 'Wallet status',
-            value: statusLabel,
-          },
-          {
-            label: 'Environment',
-            value: 'Development',
-          },
-          {
-            label: 'Financial services',
-            value: 'Disabled',
-          },
-          {
-            label: 'Created',
-            value:
-              data.walletCreatedAt !== null
-                ? new Intl.DateTimeFormat('en-GB', {
-                    dateStyle: 'medium',
-                    timeZone: 'UTC',
-                  }).format(new Date(data.walletCreatedAt))
-                : '—',
-          },
-        ].map((item) => (
+          ['Wallet status', status],
+          ['Default currency', 'USD'],
+          ['Environment', 'Development'],
+          ['Live payments', 'Disabled'],
+          [
+            'Created',
+            data.walletCreatedAt !== null
+              ? new Intl.DateTimeFormat('en-GB', {
+                  dateStyle: 'medium',
+                  timeZone: 'UTC',
+                }).format(data.walletCreatedAt)
+              : '—',
+          ],
+        ].map(([label, value]) => (
           <div
-            key={item.label}
+            key={label}
             className='flex items-center justify-between gap-3 py-3 text-xs'>
-            <dt className='text-muted'>{item.label}</dt>
+            <dt className='text-muted'>{label}</dt>
 
-            <dd className='text-right font-medium'>{item.value}</dd>
+            <dd className='text-right font-medium'>{value}</dd>
           </div>
         ))}
       </dl>
 
-      {(walletStatus === 'frozen' || walletStatus === 'closed') && (
-        <div
-          role='status'
-          className='mt-4 flex items-start gap-2 rounded-2xl bg-amber-50 p-4'>
+      {restricted && (
+        <div className='mt-4 flex items-start gap-2 rounded-2xl bg-amber-50 p-4'>
           <LockKeyhole
             size={17}
             className='shrink-0 text-amber-700'
@@ -271,8 +254,7 @@ function WalletStatusCard({ data }: { data: WalletSummaryData }) {
           />
 
           <p className='text-xs leading-relaxed text-amber-800'>
-            This wallet is restricted. Existing recorded balances remain
-            visible.
+            This wallet is restricted. Existing balances remain visible.
           </p>
         </div>
       )}
@@ -307,13 +289,15 @@ function WalletStatusCard({ data }: { data: WalletSummaryData }) {
   );
 }
 
+/* MAIN WALLET WORKSPACE */
+
 export default function WalletWorkspace() {
   const { notify } = useLiquid();
   const confirm = useConfirm();
 
-  const data = useQuery(api.wallet.provisioning.current, {});
+  const data = useQuery(api.wallet.usd.current, {});
 
-  const prepare = useMutation(api.wallet.provisioning.prepare);
+  const prepare = useMutation(api.wallet.usd.prepare);
 
   const [visible, setVisible] = useState(true);
   const [pending, setPending] = useState(false);
@@ -327,15 +311,16 @@ export default function WalletWorkspace() {
     }
 
     inFlight.current = true;
+
     setPending(true);
     setError('');
 
     try {
       const approved = await confirm({
-        title: 'Prepare your digital wallet?',
+        title: 'Prepare your USD wallet?',
 
         description:
-          'This creates an empty development wallet and its accounting records. It does not activate financial services or deposit real funds.',
+          'This creates an empty simulated dollar wallet. No real funds will be deposited.',
 
         variant: 'default',
 
@@ -344,12 +329,16 @@ export default function WalletWorkspace() {
 
         details: [
           {
+            label: 'Currency',
+            value: 'USD',
+          },
+          {
             label: 'Opening balance',
-            value: 'Zero',
+            value: '$0.00',
           },
           {
             label: 'Environment',
-            value: 'Synthetic development',
+            value: 'Sandbox',
           },
         ],
       });
@@ -361,16 +350,18 @@ export default function WalletWorkspace() {
       notify({
         type: 'success',
 
-        title: result.created ? 'Wallet prepared' : 'Wallet already prepared',
+        title: result.created
+          ? 'USD wallet prepared'
+          : 'USD wallet already prepared',
 
         message:
-          'Your development wallet records are available. Financial services remain disabled.',
+          'Your simulated wallet is ready. Live payments remain disabled.',
       });
     } catch (error) {
       const message =
         error instanceof ConvexError && typeof error.data === 'string'
           ? error.data
-          : 'Wallet preparation could not be confirmed. Check your current wallet status before retrying.';
+          : 'Wallet preparation could not be confirmed. Check your wallet status before retrying.';
 
       setError(message);
 
@@ -418,8 +409,7 @@ export default function WalletWorkspace() {
         </h1>
 
         <p className='mt-3 max-w-xl text-sm leading-relaxed text-muted'>
-          Manage your recorded wallet assets, accounting balances and financial
-          activity.
+          Manage your USD balance, payment records and financial activity.
         </p>
       </header>
 
@@ -444,14 +434,14 @@ export default function WalletWorkspace() {
               <LiquidEmpty
                 type='wallet'
                 size='compact'
-                title='Wallet service unavailable'
-                description='The development wallet asset has not been initialized or its configuration is unavailable.'
+                title='USD wallet unavailable'
+                description='The sandbox USD asset has not been initialized.'
               />
             </section>
           )}
 
           {data.status === 'ready' && (
-            <WalletAssets data={data} visible={visible} />
+            <WalletCurrency data={data} visible={visible} />
           )}
 
           {error && (
@@ -466,18 +456,14 @@ export default function WalletWorkspace() {
         <div className='min-w-0 space-y-6'>
           <WalletStatusCard data={data} />
 
-          <section
-            aria-labelledby='wallet-activity-heading'
-            className={cardClassName}>
-            <h2 id='wallet-activity-heading' className='text-lg font-semibold'>
-              Wallet activity
-            </h2>
+          <section className={cardClassName}>
+            <h2 className='text-lg font-semibold'>Wallet activity</h2>
 
             <LiquidEmpty
               type='activity'
               size='compact'
               title='Transaction history'
-              description='Detailed financial transaction history will become available in a later update.'
+              description='Detailed payment history will become available after the deposit integration.'
             />
           </section>
         </div>
@@ -492,9 +478,9 @@ export default function WalletWorkspace() {
           </h2>
 
           <p className='mt-2 text-xs leading-relaxed text-muted'>
-            TEST balances are synthetic accounting units with no monetary or
-            redemption value. Wallet preparation does not authorize deposits,
-            withdrawals or investment funding.
+            USD balances are simulated accounting records with no monetary or
+            redemption value. Real deposits, withdrawals and investment funding
+            remain disabled.
           </p>
         </div>
       </div>

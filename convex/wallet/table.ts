@@ -16,7 +16,6 @@ export const ledgerAccountKind = v.union(
   v.literal('investor_available'),
   v.literal('investor_pending'),
   v.literal('investor_reserved'),
-
   v.literal('platform_custody'),
   v.literal('platform_settlement_receivable'),
   v.literal('platform_settlement_payable'),
@@ -62,9 +61,11 @@ export const walletsTable = defineTable({
   frozenAt: v.optional(v.number()),
   closedAt: v.optional(v.number()),
 
-  // Indicates that the sandbox fiat account group
-  // has already been provisioned.
+  // Legacy NGN sandbox provisioning marker.
   fiatSandboxPreparedAt: v.optional(v.number()),
+
+  // USD sandbox provisioning marker.
+  usdSandboxPreparedAt: v.optional(v.number()),
 })
   .index('by_user', ['userId'])
   .index('by_status', ['status']);
