@@ -15,10 +15,13 @@ import {
   walletsTable,
   ledgerAccountsTable,
 } from './wallet/table';
+
 import {
   ledgerPostingsTable,
   ledgerTransactionsTable,
 } from './wallet/ledger_table';
+
+import { depositsTable } from './payments/table';
 
 export const userRole = v.union(
   v.literal('investor'),
@@ -73,7 +76,7 @@ export const rateLimitScope = v.union(
 );
 
 export default defineSchema({
-  // Users
+  /* USERS */
 
   users: defineTable({
     email: v.string(),
@@ -105,7 +108,7 @@ export default defineSchema({
     .index('by_role', ['role'])
     .index('by_status', ['status']),
 
-  // Authenticated sessions
+  /* AUTHENTICATED SESSIONS */
 
   sessions: defineTable({
     userId: v.id('users'),
@@ -127,12 +130,13 @@ export default defineSchema({
     .index('by_expires_at', ['expiresAt'])
     .index('by_user_active_expiry', ['userId', 'revokedAt', 'expiresAt']),
 
-  // Email verification challenges
+  /* EMAIL VERIFICATION */
 
   emailVerifications: defineTable({
     challengeId: v.string(),
 
     email: v.string(),
+
     purpose: verificationPurpose,
 
     codeHash: v.string(),
@@ -142,7 +146,7 @@ export default defineSchema({
     maxAttempts: v.number(),
 
     status: verificationStatus,
-    deliveryStatus,
+    deliveryStatus: deliveryStatus,
 
     createdAt: v.number(),
     expiresAt: v.number(),
@@ -158,7 +162,7 @@ export default defineSchema({
     .index('by_email_purpose_status', ['email', 'purpose', 'status'])
     .index('by_expires_at', ['expiresAt']),
 
-  // Authentication rate limits
+  /* AUTHENTICATION RATE LIMITS */
 
   authRateLimits: defineTable({
     scope: rateLimitScope,
@@ -166,6 +170,7 @@ export default defineSchema({
     identifierHash: v.string(),
 
     count: v.number(),
+
     windowStartedAt: v.number(),
     windowExpiresAt: v.number(),
 
@@ -177,15 +182,15 @@ export default defineSchema({
     .index('by_scope_identifier', ['scope', 'identifierHash'])
     .index('by_expires_at', ['expiresAt']),
 
-  // Notifications
+  /* NOTIFICATIONS */
 
   notifications: notificationsTable,
 
-  // Personal information
+  /* PERSONAL INFORMATION */
 
   personalDetails: personalDetailsTable,
 
-  // Identity verification
+  /* IDENTITY VERIFICATION */
 
   kycApplications: kycApplicationsTable,
 
@@ -193,7 +198,7 @@ export default defineSchema({
 
   kycReviewEvents: kycReviewEventsTable,
 
-  // Financial infrastructure.
+  /* WALLET INFRASTRUCTURE */
 
   walletAssets: walletAssetsTable,
 
@@ -204,4 +209,8 @@ export default defineSchema({
   ledgerTransactions: ledgerTransactionsTable,
 
   ledgerPostings: ledgerPostingsTable,
+
+  /* PAYMENTS */
+
+  deposits: depositsTable,
 });
