@@ -111,23 +111,27 @@ export function validateWithdrawalRequestKey(
   }
 }
 
-export function parseWithdrawalAmount(amount: string): string {
+export function parseWithdrawalAmount(
+  amount: string,
+  minimumAmountAtomic: string = WITHDRAWAL_POLICY.minimumAmountAtomic,
+): string {
   const amountAtomic = parseDisplayAmount(
     amount,
     WITHDRAWAL_POLICY.decimals,
   );
 
-  validateWithdrawalAmountAtomic(amountAtomic);
+  validateWithdrawalAmountAtomic(amountAtomic, minimumAmountAtomic);
 
   return amountAtomic;
 }
 
 export function validateWithdrawalAmountAtomic(
   amountAtomic: string,
+  minimumAmountAtomic: string = WITHDRAWAL_POLICY.minimumAmountAtomic,
 ): string {
   const amount = parseAtomic(amountAtomic);
 
-  if (amount < BigInt(WITHDRAWAL_POLICY.minimumAmountAtomic)) {
+  if (amount < BigInt(minimumAmountAtomic)) {
     throw new Error('Withdrawal amount is below the sandbox minimum.');
   }
 
