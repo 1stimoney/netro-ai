@@ -141,7 +141,7 @@ export default function WalletBalanceCard({
 }: WalletBalanceCardProps) {
   const noticeId = useId();
 
-  const checkout = useQuery(api.payments.checkout.configuration, {});
+  const checkout = useQuery(api.payments.flutterwave.configuration, {});
 
   const asset = data?.asset;
   const balances = data?.balances;
@@ -299,7 +299,7 @@ export default function WalletBalanceCard({
         <LockKeyhole size={12} className='shrink-0' aria-hidden='true' />
 
         {canDeposit
-          ? 'Test deposits available. Real payments disabled.'
+          ? 'Flutterwave USD test deposits available. Live payments disabled.'
           : 'Simulated balances. Deposits currently unavailable.'}
       </p>
     </div>

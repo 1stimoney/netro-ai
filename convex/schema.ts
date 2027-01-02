@@ -27,6 +27,8 @@ import {
   paymentVerificationsTable,
 } from './payments/table';
 
+import { flutterwaveDepositsTable } from './payments/flutterwave_table';
+
 import {
   mockSettlementStatementsTable,
   settlementReconciliationsTable,
@@ -231,6 +233,7 @@ export default defineSchema({
   /* PAYMENTS */
 
   deposits: depositsTable,
+  flutterwaveDeposits: flutterwaveDepositsTable,
   mockPaymentReceipts: mockPaymentReceiptsTable,
   paymentVerifications: paymentVerificationsTable,
 

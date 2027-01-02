@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 
 import { requireInvestorSession } from '@/lib/auth/guards';
 
-import DepositWorkspace from '@/components/payments/deposit-workspace';
+import FlutterwaveDepositWorkspace from '@/components/payments/flutterwave-deposit-workspace';
 
 export const metadata: Metadata = {
   title: 'Deposit funds',
 
-  description: 'Manage simulated USD deposit requests.',
+  description: 'Make USD deposits through Flutterwave Inline.',
 
   robots: {
     index: false,
@@ -18,5 +18,5 @@ export const metadata: Metadata = {
 export default async function DepositPage() {
   await requireInvestorSession();
 
-  return <DepositWorkspace />;
+  return <FlutterwaveDepositWorkspace />;
 }
