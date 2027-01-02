@@ -60,16 +60,10 @@ export default function QuickActions() {
     <section
       aria-labelledby='quick-actions-heading'
       className='netro-reveal min-w-0'>
-      {/* SECTION HEADER */}
-
       <div className='mb-4'>
         <h2
           id='quick-actions-heading'
-          className='
-            text-[23px] font-semibold
-            tracking-[-0.04em]
-            sm:text-[26px]
-          '>
+          className='text-[23px] font-semibold tracking-[-0.04em] sm:text-[26px]'>
           Quick actions
         </h2>
 
@@ -78,95 +72,44 @@ export default function QuickActions() {
         </p>
       </div>
 
-      {/* RESPONSIVE ACTION GRID */}
-
-      <div
-        className='
-          grid grid-cols-2 gap-3
-          min-[480px]:grid-cols-4
-          xl:grid-cols-2
-        '>
+      <div className='grid grid-cols-2 gap-3 min-[480px]:grid-cols-4 xl:grid-cols-2'>
         {actions.map((action) => {
           const Icon = action.icon;
-          const available = true;
 
-          const content = (
-            <>
-              <div
-                className={`
-                  relative flex size-12
-                  shrink-0 items-center
-                  justify-center
-                  rounded-[18px]
-                  transition-all duration-200
-                  motion-reduce:transition-none
-
-                  ${
-                    available
-                      ? `
-                        bg-primary-light text-primary
-                        group-hover:bg-primary
-                        group-hover:text-white
-                        motion-safe:group-active:scale-90
-                      `
-                      : 'bg-gray-100 text-gray-400'
-                  }
-                `}>
+          return (
+            <Link
+              key={action.label}
+              href={action.href}
+              prefetch={false}
+              className={`
+                ${baseClassName}
+                bg-white/90
+                hover:border-indigo-200
+                hover:bg-white
+                hover:shadow-sm
+                motion-safe:hover:-translate-y-0.5
+                motion-safe:active:scale-[0.97]
+                focus-visible:ring-2
+                focus-visible:ring-primary
+                focus-visible:ring-offset-2
+              `}>
+              <div className='relative flex size-12 shrink-0 items-center justify-center rounded-[18px] bg-primary-light text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-white motion-safe:group-active:scale-90 motion-reduce:transition-none'>
                 <Icon size={24} strokeWidth={1.7} aria-hidden='true' />
-
-
               </div>
 
               <div className='min-w-0'>
-                <p
-                  className={`
-                    text-xs font-semibold
-                    sm:text-sm
-
-                    ${available ? 'text-foreground' : 'text-muted'}
-                  `}>
+                <p className='text-xs font-semibold text-foreground sm:text-sm'>
                   {action.label}
                 </p>
 
-                <p
-                  className='
-                    mt-1 text-[11px]
-                    leading-relaxed text-muted
-                  '>
+                <p className='mt-1 text-[11px] leading-relaxed text-muted'>
                   {action.description}
                 </p>
               </div>
-            </>
+            </Link>
           );
-
-          if (action.href !== null) {
-            return (
-              <Link
-                key={action.label}
-                href={action.href}
-                prefetch={false}
-                className={`
-                  ${baseClassName}
-                  bg-white/90
-                  hover:border-indigo-200
-                  hover:bg-white
-                  hover:shadow-sm
-                  motion-safe:hover:-translate-y-0.5
-                  motion-safe:active:scale-[0.97]
-                  focus-visible:ring-2
-                  focus-visible:ring-primary
-                  focus-visible:ring-offset-2
-                `}>
-                {content}
-              </Link>
-            );
-          }
-
-          return null;
-
         })}
       </div>
-
     </section>
   );
 }
