@@ -18,7 +18,7 @@ const existing = envContent.match(
   /^AUTH_JWT_PRIVATE_KEY_B64=([A-Za-z0-9+/=]+)\r?$/m,
 );
 
-const configuredKeyId = envContent.match(/^AUTH_JWT_KEY_ID=([A-Za-z0-9._-]+)\\r?$/m)?.[1];
+const configuredKeyId = envContent.split(/\r?\n/).find((line) => line.startsWith('AUTH_JWT_KEY_ID='))?.slice('AUTH_JWT_KEY_ID='.length).trim();
 const keyId = configuredKeyId ?? 'netro-dev-v1';
 
 let privateKey;
