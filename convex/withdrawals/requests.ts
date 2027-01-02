@@ -42,8 +42,7 @@ import {
   normalizeCryptoTransactionHash,
   parseCryptoAmountAtomic,
   parseExchangeRateUsdAtomic,
-  type WithdrawalCryptoAsset,
-  type WithdrawalCryptoNetwork,
+  validatePayoutConversion,
 } from './crypto_policy';
 
 import { withdrawalRequestStatus } from './requests_table';
@@ -791,6 +790,12 @@ export const adminTransition = mutation({
       );
       const exchangeRateUsdAtomic = parseExchangeRateUsdAtomic(
         args.exchangeRateUsd,
+      );
+      validatePayoutConversion(
+        request.amountAtomic,
+        payoutAmountAtomic,
+        spec.decimals,
+        exchangeRateUsdAtomic,
       );
       transactionHash = normalizeCryptoTransactionHash(args.transactionHash);
 
