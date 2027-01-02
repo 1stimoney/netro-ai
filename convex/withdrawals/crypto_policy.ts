@@ -33,19 +33,19 @@ function toArrayBuffer(value: Uint8Array): ArrayBuffer {
 
 function decodeBase58(value: string): Uint8Array | null {
   const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-  let decoded = 0n;
+  let decoded = BigInt(0);
 
   for (const character of value) {
     const digit = alphabet.indexOf(character);
 
     if (digit < 0) return null;
 
-    decoded = decoded * 58n + BigInt(digit);
+    decoded = decoded * BigInt(58) + BigInt(digit);
   }
 
   const leadingZeroes = value.match(/^1*/u)?.[0].length ?? 0;
 
-  if (decoded === 0n) {
+  if (decoded === BigInt(0)) {
     return new Uint8Array(leadingZeroes);
   }
 
@@ -291,7 +291,7 @@ export function parseCryptoAmountAtomic(
   const { decimals } = getCryptoNetworkSpec(asset, network);
   const atomic = parseDisplayAmount(amount, decimals);
 
-  if (parseAtomic(atomic) <= 0n) {
+  if (parseAtomic(atomic) <= BigInt(0)) {
     throw new Error('The recorded crypto payout amount must be greater than zero.');
   }
 
@@ -301,7 +301,7 @@ export function parseCryptoAmountAtomic(
 export function parseExchangeRateUsdAtomic(rate: string): string {
   const atomic = parseDisplayAmount(rate, 8);
 
-  if (parseAtomic(atomic) <= 0n) {
+  if (parseAtomic(atomic) <= BigInt(0)) {
     throw new Error('The recorded USD exchange rate must be greater than zero.');
   }
 
@@ -326,16 +326,16 @@ export function validatePayoutConversion(
   const cryptoAmount = parseAtomic(cryptoAmountAtomic);
   const exchangeRate = parseAtomic(exchangeRateUsdAtomic);
 
-  const scale = 10n ** BigInt(cryptoDecimals + 8);
+  const scale = 1BigInt(0) ** BigInt(cryptoDecimals + 8);
   const calculatedCents =
-    (cryptoAmount * exchangeRate * 100n + scale / 2n) / scale;
+    (cryptoAmount * exchangeRate * 10BigInt(0) + scale / BigInt(2)) / scale;
 
   const difference =
     calculatedCents >= requestedCents
       ? calculatedCents - requestedCents
       : requestedCents - calculatedCents;
 
-  if (difference > 1n) {
+  if (difference > BigInt(1)) {
     throw new Error(
       'The recorded crypto amount and exchange rate do not reconcile to the requested USD amount.',
     );
