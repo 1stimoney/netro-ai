@@ -55,6 +55,7 @@ type VerifyOtpResult =
       ok: true;
       purpose: 'register' | 'login';
       userId: Id<'users'>;
+      role: 'investor' | 'admin' | 'super_admin';
       accountCreated: boolean;
 
       sessionId: Id<'sessions'>;
