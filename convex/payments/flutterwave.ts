@@ -6,7 +6,7 @@ import {
   type MutationCtx,
 } from '../_generated/server';
 
-import type { Doc } from '../_generated/dataModel';
+import type { Doc, Id } from '../_generated/dataModel';
 import { ConvexError, v } from 'convex/values';
 import { internal } from '../_generated/api';
 
@@ -50,6 +50,24 @@ async function buildPayloadHash(amount: string, customerEmail: string, txRef: st
     amountForInline + 'USD' + customerEmail + txRef + hashedSecretKey,
   );
 }
+
+type FlutterwaveProcessResult =
+  | {
+      status: 'succeeded';
+      credited: boolean;
+      duplicate: boolean;
+      depositId: Id<'flutterwaveDeposits'>;
+      ledgerTransactionId: Id<'ledgerTransactions'>;
+    }
+  | {
+      status: 'review_required';
+      credited: false;
+      duplicate: false;
+      depositId: Id<'flutterwaveDeposits'>;
+    }
+  | { status: 'succeeded'; duplicate: true }
+  | { status: 'failed'; duplicate: false }
+  | { status: 'pending'; transactionId: string };
 
 const POLICY = {
   minimumAmountAtomic: '100',
@@ -443,7 +461,7 @@ export const processTransaction = internalAction({
     txRef: v.string(),
     source: v.union(v.literal('inline_callback'), v.literal('webhook'), v.literal('admin_recheck')),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<FlutterwaveProcessResult> => {
     if (!isFlutterwaveSandboxEnabled()) {
       fail('Flutterwave sandbox verification is disabled.');
     }
