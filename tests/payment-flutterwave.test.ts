@@ -97,6 +97,7 @@ describe('Flutterwave USD sandbox deposits', () => {
     const retry = await investor.mutation(api.payments.flutterwave.create, request);
 
     expect(first.created).toBe(true);
+    expect(first.payloadHash).toMatch(/^[a-f0-9]{64}$/);
     expect(retry.created).toBe(false);
     expect(retry.deposit).toEqual(first.deposit);
     expect(first.deposit).toMatchObject({

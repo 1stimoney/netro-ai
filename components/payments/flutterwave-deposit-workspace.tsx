@@ -37,6 +37,7 @@ type FlutterwaveCallback = {
 };
 type FlutterwaveOptions = {
   public_key: string;
+  payload_hash: string;
   tx_ref: string;
   amount: number;
   currency: 'USD';
@@ -283,6 +284,7 @@ export default function FlutterwaveDepositWorkspace() {
       let callbackReceived = false;
       window.FlutterwaveCheckout({
         public_key: result.publicKey,
+        payload_hash: result.payloadHash,
         tx_ref: result.deposit.txRef,
         amount: Number(result.amount),
         currency: 'USD',

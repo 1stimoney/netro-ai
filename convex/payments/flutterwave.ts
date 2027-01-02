@@ -26,6 +26,30 @@ import {
 } from '../wallet/amounts';
 import { postLedgerTransaction } from '../wallet/ledger';
 
+const encoder = new TextEncoder();
+
+function toHex(buffer: ArrayBuffer) {
+  return Array.from(new Uint8Array(buffer), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+}
+
+async function sha256Hex(value: string) {
+  const digest = await crypto.subtle.digest('SHA-256', encoder.encode(value));
+  return toHex(digest);
+}
+
+async function buildPayloadHash(amount: string, customerEmail: string, txRef: string) {
+  const secretKey = process.env.FLW_SECRET_KEY;
+  if (!secretKey) fail('Flutterwave secret key is unavailable.');
+
+  const amountForInline = String(Number(amount));
+  const hashedSecretKey = await sha256Hex(secretKey);
+  return await sha256Hex(
+    amountForInline + 'USD' + customerEmail + txRef + hashedSecretKey,
+  );
+}
+
 const POLICY = {
   minimumAmountAtomic: '100',
   maximumAmountAtomic: '1000000',
@@ -236,6 +260,14 @@ export const create = mutation({
     const { user } = await requireInvestor(ctx);
     if (!isFlutterwaveSandboxEnabled()) fail(disabledReason());
 
+    if (
+      !Number.isFinite(user.emailVerifiedAt) ||
+      user.emailVerifiedAt <= 0 ||
+      user.emailVerifiedAt > Date.now()
+    ) {
+      fail('A verified email address is required.');
+    }
+
     validateRequestKey(args.requestKey);
     const amountAtomic = parseDepositAmount(args.amount);
     const txRef = 'netro_' + user._id + '_' + args.requestKey;
@@ -262,11 +294,14 @@ export const create = mutation({
         fail('Deposit request reference conflict.');
       }
 
+      const amount = formatAtomicAmount(existing.amountAtomic, 2);
+      const payloadHash = await buildPayloadHash(amount, user.email, existing.txRef);
       return {
         created: false,
         deposit: serializeDeposit(existing),
         publicKey: process.env.FLW_PUBLIC_KEY!,
-        amount: formatAtomicAmount(existing.amountAtomic, 2),
+        amount,
+        payloadHash,
         customerEmail: user.email,
         customerName: [user.firstName, user.lastName].filter(Boolean).join(' '),
       };
@@ -318,11 +353,14 @@ export const create = mutation({
     const deposit = await ctx.db.get(depositId);
     if (!deposit) fail('Deposit request could not be confirmed.');
 
+    const amount = formatAtomicAmount(amountAtomic, 2);
+    const payloadHash = await buildPayloadHash(amount, user.email, txRef);
     return {
       created: true,
       deposit: serializeDeposit(deposit),
       publicKey: process.env.FLW_PUBLIC_KEY!,
-      amount: formatAtomicAmount(amountAtomic, 2),
+      amount,
+      payloadHash,
       customerEmail: user.email,
       customerName: [user.firstName, user.lastName].filter(Boolean).join(' '),
     };
