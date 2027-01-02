@@ -319,9 +319,11 @@ export const adminOverview = query({
       ctx.db.query('investmentReturns').withIndex('by_created_at').order('desc').take(100),
     ]);
 
-    const users = await Promise.all(
-      positions.map((position) => ctx.db.get(position.userId)),
-    );
+    const [users, returnUsers, returnProducts] = await Promise.all([
+      Promise.all(positions.map((position) => ctx.db.get(position.userId))),
+      Promise.all(returns.map((record) => ctx.db.get(record.userId))),
+      Promise.all(returns.map((record) => ctx.db.get(record.productId))),
+    ]);
 
     const activePositions = positions.filter((position) => position.status === 'active');
 
@@ -350,11 +352,11 @@ export const adminOverview = query({
         startedAt: position.startedAt,
         nextReturnAt: position.nextReturnAt,
       })),
-      recentReturns: returns.map((record) => ({
+      recentReturns: returns.map((record, index) => ({
         id: record._id,
         investmentId: record.investmentId,
-        userId: record.userId,
-        productId: record.productId,
+        investorEmail: returnUsers[index]?.email ?? 'Account unavailable',
+        productName: returnProducts[index]?.name ?? 'Investment product',
         amountAtomic: record.returnAmountAtomic,
         periodEndAt: record.periodEndAt,
         createdAt: record.createdAt,
