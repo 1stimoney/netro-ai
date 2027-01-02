@@ -32,6 +32,12 @@ import { useLiquid } from '@/components/liquid/liquid-provider';
 const cardClass =
   'glass-card min-w-0 rounded-[24px] border border-border bg-white/90 p-5 sm:p-6';
 
+function frequencyUnit(frequency: 'daily' | 'weekly' | 'monthly') {
+  if (frequency === 'daily') return 'day';
+  if (frequency === 'weekly') return 'week';
+  return 'month';
+}
+
 function formatDate(timestamp: number) {
   return new Intl.DateTimeFormat('en-GB', {
     dateStyle: 'medium',
@@ -274,7 +280,7 @@ export default function InvestmentWorkspace() {
                   <div className='rounded-xl bg-surface p-3'>
                     <p className='text-[10px] text-muted'>Simulated return</p>
                     <p className='mt-1 text-lg font-semibold tabular-nums'>{(product.returnRateBps / 100).toFixed(2)}%</p>
-                    <p className='text-[10px] capitalize text-muted'>per {product.frequency.replace('ly', '') === 'month' ? 'month' : product.frequency.replace('ly', '')}</p>
+                    <p className='text-[10px] capitalize text-muted'>per {frequencyUnit(product.frequency)}</p>
                   </div>
                   <div className='rounded-xl bg-surface p-3'>
                     <p className='text-[10px] text-muted'>Minimum</p>
@@ -305,7 +311,7 @@ export default function InvestmentWorkspace() {
             <div>
               <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-primary'>Investment request</p>
               <h2 className='mt-1 text-lg font-semibold'>{selectedProduct.name}</h2>
-              <p className='mt-1 text-xs text-muted'>Return: {(selectedProduct.returnRateBps / 100).toFixed(2)}% per {selectedProduct.frequency.replace('ly', '') === 'month' ? 'month' : selectedProduct.frequency.replace('ly', '')}</p>
+              <p className='mt-1 text-xs text-muted'>Return: {(selectedProduct.returnRateBps / 100).toFixed(2)}% per {frequencyUnit(selectedProduct.frequency)}</p>
             </div>
             <button type='button' onClick={() => { setSelectedProductId(null); setAmount(''); setError(''); }} className='text-xs font-medium text-muted hover:text-foreground'>Close</button>
           </div>
@@ -327,10 +333,12 @@ export default function InvestmentWorkspace() {
                     try {
                       const nextAtomic = parseDisplayAmount(next, 2);
                       if (parseAtomic(nextAtomic) > parseAtomic(availableAtomic)) {
+                        setAmount(next);
                         setError('Investment amount cannot exceed your available balance.');
                         return;
                       }
                       if (parseAtomic(nextAtomic) > parseAtomic(selectedProduct.maximumInvestmentAtomic)) {
+                        setAmount(next);
                         setError('Investment amount exceeds this product maximum.');
                         return;
                       }
