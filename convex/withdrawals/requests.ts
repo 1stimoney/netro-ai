@@ -21,7 +21,11 @@ import { getKycEligibility } from '../kyc/eligibility';
 
 import { getUsdSandboxAsset } from '../wallet/usd';
 import { readAccountGroup } from '../wallet/accounts';
-import { parseAtomic } from '../wallet/amounts';
+import {
+  formatAtomicAmount,
+  parseAtomic,
+  parseDisplayAmount,
+} from '../wallet/amounts';
 import {
   postLedgerTransaction,
   reverseLedgerTransaction,
@@ -58,6 +62,16 @@ const ADMIN_EVENT_LIMIT = 100;
 
 function fail(message: string): never {
   throw new ConvexError(message);
+}
+
+async function getMinimumWithdrawalAmount(ctx: RequestCtx) {
+  const settings = await ctx.db
+    .query('withdrawalSettings')
+    .withIndex('by_key', (q) => q.eq('key', 'global'))
+    .unique();
+
+  return settings?.minimumAmountAtomic ??
+    WITHDRAWAL_POLICY.minimumAmountAtomic;
 }
 
 async function latestApplication(
@@ -357,6 +371,113 @@ async function settleReservation(
 }
 
 /**
+ * Public-to-investor withdrawal limits. Available balance is returned by the
+ * wallet query; the backend rechecks it atomically when a request is created.
+ */
+export const configuration = query({
+  args: {},
+
+  handler: async (ctx) => {
+    const identity = await getInvestorIdentity(ctx);
+    if (!identity) return null;
+
+    return {
+      currency: 'USD' as const,
+      decimals: WITHDRAWAL_POLICY.decimals,
+      minimumAmountAtomic: await getMinimumWithdrawalAmount(ctx),
+      maximumAmountAtomic: WITHDRAWAL_POLICY.maximumAmountAtomic,
+    };
+  },
+});
+
+/** Administrator view of the currently effective withdrawal policy. */
+export const adminConfiguration = query({
+  args: {},
+
+  handler: async (ctx) => {
+    const identity = await getAdminIdentity(ctx);
+    if (!identity) return null;
+
+    const settings = await ctx.db
+      .query('withdrawalSettings')
+      .withIndex('by_key', (q) => q.eq('key', 'global'))
+      .unique();
+
+    const editor = settings ? await ctx.db.get(settings.updatedBy) : null;
+
+    return {
+      minimumAmountAtomic:
+        settings?.minimumAmountAtomic ??
+        WITHDRAWAL_POLICY.minimumAmountAtomic,
+      maximumAmountAtomic: WITHDRAWAL_POLICY.maximumAmountAtomic,
+      decimals: WITHDRAWAL_POLICY.decimals,
+      updatedAt: settings?.updatedAt ?? null,
+      updatedByEmail: editor?.email ?? null,
+    };
+  },
+});
+
+/** Only an authenticated administrator can change the global minimum. */
+export const updateMinimum = mutation({
+  args: {
+    minimumAmount: v.string(),
+  },
+
+  handler: async (ctx, args) => {
+    const { user } = await requireAdmin(ctx);
+
+    let minimumAmountAtomic: string;
+
+    try {
+      minimumAmountAtomic = parseDisplayAmount(
+        args.minimumAmount,
+        WITHDRAWAL_POLICY.decimals,
+      );
+    } catch {
+      fail('Enter a valid minimum withdrawal amount in USD with up to two decimal places.');
+    }
+
+    if (parseAtomic(minimumAmountAtomic) < BigInt('1')) {
+      fail('The minimum withdrawal limit must be at least $0.01.');
+    }
+
+    if (
+      parseAtomic(minimumAmountAtomic) >
+      parseAtomic(WITHDRAWAL_POLICY.maximumAmountAtomic)
+    ) {
+      fail('The minimum withdrawal limit cannot exceed the $10,000.00 maximum.');
+    }
+
+    const now = Date.now();
+    const existing = await ctx.db
+      .query('withdrawalSettings')
+      .withIndex('by_key', (q) => q.eq('key', 'global'))
+      .unique();
+
+    if (existing) {
+      await ctx.db.patch(existing._id, {
+        minimumAmountAtomic,
+        updatedBy: user._id,
+        updatedAt: now,
+      });
+    } else {
+      await ctx.db.insert('withdrawalSettings', {
+        key: 'global',
+        minimumAmountAtomic,
+        updatedBy: user._id,
+        updatedAt: now,
+      });
+    }
+
+    return {
+      ok: true as const,
+      minimumAmountAtomic,
+      updatedAt: now,
+    };
+  },
+});
+
+/**
  * Investor-owned withdrawal history. Destination addresses are returned only
  * to the authenticated owner of each request.
  */
@@ -407,7 +528,9 @@ export const create = mutation({
 
     validateWithdrawalRequestKey(args.requestKey);
 
-    const amountAtomic = parseWithdrawalAmount(args.amount);
+    // Parse precision and the hard maximum first so idempotent retries of
+    // existing requests remain recoverable if an admin later raises the minimum.
+    const amountAtomic = parseWithdrawalAmount(args.amount, '0');
     getCryptoNetworkSpec(args.cryptoAsset, args.network);
 
     const destinationAddress = await normalizeCryptoDestinationAddress(
@@ -440,6 +563,17 @@ export const create = mutation({
         status: existing.status,
         duplicate: true as const,
       };
+    }
+
+    const minimumAmountAtomic = await getMinimumWithdrawalAmount(ctx);
+
+    if (parseAtomic(amountAtomic) < parseAtomic(minimumAmountAtomic)) {
+      fail(
+        `The minimum withdrawal amount is ${formatAtomicAmount(
+          minimumAmountAtomic,
+          WITHDRAWAL_POLICY.decimals,
+        )}.`,
+      );
     }
 
     const { wallet, asset, accounts } = await requireUsdWallet(ctx, user);
