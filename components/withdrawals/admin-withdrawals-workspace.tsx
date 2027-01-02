@@ -25,6 +25,8 @@ import {
 import { useLiquid } from '@/components/liquid/liquid-provider';
 import { useConfirm } from '@/components/liquid/liquid-confirm';
 
+import AdminWithdrawalSettings from './admin-withdrawal-settings';
+
 type WithdrawalStatus =
   | 'pending'
   | 'under_review'
@@ -552,6 +554,8 @@ export default function AdminWithdrawalsWorkspace() {
           No wallet is connected and no crypto is sent by this application. Make the transfer using the company treasury, verify it on-chain, then record the amount, rate and transaction hash here.
         </p>
       </section>
+
+      <AdminWithdrawalSettings />
 
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <label className='flex items-center gap-2 text-xs font-medium'>
