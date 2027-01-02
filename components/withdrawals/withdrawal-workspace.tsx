@@ -475,7 +475,7 @@ export default function WithdrawalWorkspace() {
                     onChange={(event) => {
                       const next = event.target.value;
 
-                      if (!/^\\d{0,8}(?:\\.\\d{0,2})?$/.test(next)) {
+                      if (!/^\d{0,8}(?:\\.\d{0,2})?$/.test(next)) {
                         return;
                       }
 
