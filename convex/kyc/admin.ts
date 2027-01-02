@@ -9,7 +9,7 @@ import type { Doc } from '../_generated/dataModel';
 
 import { ConvexError, v } from 'convex/values';
 
-import { requireAdmin } from '../auth/identity';
+import { getAdminIdentity, requireAdmin } from '../auth/identity';
 import { recordKycReviewNotification } from '../notifications/events';
 
 import { getKycEligibility } from './eligibility';
@@ -178,7 +178,7 @@ export const adminList = query({
   },
 
   handler: async (ctx, args) => {
-    const identity = await requireAdmin(ctx);
+    const identity = await getAdminIdentity(ctx);
     if (!identity) return null;
 
     const selectedStatus = args.status ?? 'all';
@@ -242,7 +242,8 @@ export const adminDetail = query({
   },
 
   handler: async (ctx, args) => {
-    await requireAdmin(ctx);
+    const identity = await getAdminIdentity(ctx);
+    if (!identity) return null;
 
     const application = await ctx.db.get(args.applicationId);
     if (
