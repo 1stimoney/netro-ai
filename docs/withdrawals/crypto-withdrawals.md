@@ -16,11 +16,11 @@ The backend rejects unsupported asset/network combinations, testnet Bitcoin addr
 1. The investor enters a withdrawal amount in USD and selects USDT TRC20 or BTC.
 2. The investor supplies the destination address.
 3. The server validates the authenticated investor, active USD wallet, current approved KYC application, amount policy, address and request limits.
-4. The server atomically transfers the requested USD_TEST amount from the investor's available ledger account to the reserved ledger account.
+4. The server checks the configured minimum, hard maximum and current available ledger balance, then atomically transfers the requested USD_TEST amount from the investor's available ledger account to the reserved ledger account.
 5. A pending withdrawal request and an append-only audit event are created in the same Convex mutation.
 6. The investor can cancel only while the request remains pending. Cancellation reverses the original reservation.
 
-The minimum sandbox request is $1.00 and the maximum is $10,000.00. Each investor may have at most three active requests, five requests in a rolling hour and ten in a rolling 24-hour period.
+The initial minimum request is $1.00 and the maximum is $10,000.00. An administrator can change the minimum from the withdrawal queue; the setting is persisted in Convex, audited with the administrator and timestamp, and enforced server-side for every new request. Existing requests are not changed. The investor form prevents entering more than the available balance, while the Convex mutation independently rechecks the live available ledger balance before reserving funds. Each investor may have at most three active requests, five requests in a rolling hour and ten in a rolling 24-hour period.
 
 ## Admin workflow
 
