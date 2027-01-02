@@ -11,7 +11,6 @@ import { INVESTMENT_POLICY } from './policy';
  * administrator must configure the return rate, frequency and status before
  * an offering becomes visible to investors.
  */
-/** Idempotently seed sample AI and semiconductor infrastructure themes. */
 export const seedSample = mutation({
   args: {},
 

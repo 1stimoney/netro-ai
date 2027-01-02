@@ -35,7 +35,6 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
-
 ## Seed the development investment catalogue
 
 The administrator investment workspace includes an idempotent sample seeder for the six development-only technology themes: NVIDIA GPU compute, Anthropic, OpenAI, Google Gemini, Intel and AMD Ryzen/EPYC.
