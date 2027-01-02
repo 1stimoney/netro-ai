@@ -34,3 +34,17 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+
+## Seed the development investment catalogue
+
+The administrator investment workspace includes an idempotent sample seeder for the six development-only technology themes: NVIDIA GPU compute, Anthropic, OpenAI, Google Gemini, Intel and AMD Ryzen/EPYC.
+
+1. Start the app and its connected Convex development deployment.
+2. Sign in with an authorized administrator account.
+3. Open `/admin/investments` and select **Seed sample investments**.
+4. Edit each seeded draft to set its minimum and maximum, simulated return percentage, and return frequency (daily, weekly or monthly). Set the status to **Active** only when that test offering is ready to appear in the investor catalogue.
+
+The seeder creates drafts with a zero return rate and does not overwrite existing records. Running it again skips products that already exist, preserving any administrator changes. Investor positions and returns use the `USD_TEST` sandbox ledger; no real assets are purchased. Investors still need approved KYC and sufficient available sandbox balance to open a position.
+
+The scheduled return worker checks for due periods every 15 minutes. A return is not credited immediately on purchase: the selected daily, weekly or monthly period must first elapse.
