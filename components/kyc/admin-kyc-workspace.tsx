@@ -28,10 +28,6 @@ import {
 import { useLiquid } from '@/components/liquid/liquid-provider';
 import { useConfirm } from '@/components/liquid/liquid-confirm';
 
-type KycListData = NonNullable<
-  FunctionReturnType<typeof api.kyc.admin.adminList>
->;
-
 type KycDetailData = NonNullable<
   FunctionReturnType<typeof api.kyc.admin.adminDetail>
 >;
