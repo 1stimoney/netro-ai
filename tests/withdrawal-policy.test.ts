@@ -30,9 +30,19 @@ describe('USD_TEST withdrawal amount policy', () => {
 
   it('rejects amounts below the minimum', () => {
     expect(() => parseWithdrawalAmount('0.99')).toThrow(
-      'Withdrawal amount is below the sandbox minimum.',
+      'Withdrawal amount is below the configured minimum.',
     );
     expect(() => parseWithdrawalAmount('0.00')).toThrow();
+  });
+
+  it('uses an administrator-supplied minimum without changing the hard maximum', () => {
+    expect(parseWithdrawalAmount('0.50', '50')).toBe('50');
+    expect(() => parseWithdrawalAmount('0.49', '50')).toThrow(
+      'Withdrawal amount is below the configured minimum.',
+    );
+    expect(() => parseWithdrawalAmount('10000.01', '50')).toThrow(
+      'Withdrawal amount exceeds the sandbox maximum.',
+    );
   });
 
   it('rejects amounts above the sandbox maximum', () => {
