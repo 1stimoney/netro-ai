@@ -306,14 +306,27 @@ export const create = mutation({
       };
     }
 
-    const existing = await ctx.db
-      .query('withdrawalBeneficiaries')
-      .withIndex('by_user', (q) => q.eq('userId', user._id))
-      .take(BENEFICIARY_POLICY.maximumActiveBeneficiaries + 1);
+    const activeRecords = await Promise.all(
+      (
+        [
+          'pending_verification',
+          'verified',
+          'verification_failed',
+        ] as const
+      ).map((status) =>
+        ctx.db
+          .query('withdrawalBeneficiaries')
+          .withIndex('by_user_status', (q) =>
+            q.eq('userId', user._id).eq('status', status),
+          )
+          .take(BENEFICIARY_POLICY.maximumActiveBeneficiaries + 1),
+      ),
+    );
 
-    const activeCount = existing.filter(
-      (item) => item.status !== 'disabled',
-    ).length;
+    const activeCount = activeRecords.reduce(
+      (total, records) => total + records.length,
+      0,
+    );
 
     if (activeCount >= BENEFICIARY_POLICY.maximumActiveBeneficiaries) {
       fail('You have reached the beneficiary account limit.');
