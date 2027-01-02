@@ -19,7 +19,7 @@ import {
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 
-import { parseAtomic, parseDisplayAmount } from '@/convex/wallet/amounts';
+import { formatAtomicAmount, parseAtomic, parseDisplayAmount } from '@/convex/wallet/amounts';
 import { formatWalletAmount } from '@/lib/wallet/format';
 
 import {
@@ -109,7 +109,7 @@ export default function InvestmentWorkspace() {
     if (!product) return;
 
     setSelectedProductId(productId);
-    setAmount(formatWalletAmount(product.minimumInvestmentAtomic, 2));
+    setAmount(formatAtomicAmount(product.minimumInvestmentAtomic, 2));
     setError('');
   }
 
