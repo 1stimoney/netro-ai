@@ -79,10 +79,6 @@ http.route({
   method: 'POST',
 
   handler: httpAction(async (ctx, request): Promise<Response> => {
-    if (process.env.AUTH_SESSION_PREVIEW_ENABLED !== 'true') {
-      return json({ ok: false, reason: 'unavailable' }, 404);
-    }
-
     if (!(await authorized(request))) {
       return json({ ok: false, reason: 'unauthorized' }, 401);
     }
