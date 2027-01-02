@@ -11,7 +11,7 @@ import { getCurrentSession } from './session-server';
 const ACCESS_TOKEN_LIFETIME = 5 * 60;
 
 const JWT_AUDIENCE = 'netro-ai';
-const JWT_KEY_ID = 'netro-dev-v1';
+const JWT_KEY_ID = process.env.AUTH_JWT_KEY_ID ?? 'netro-dev-v1';
 
 /* ========================================
    INTERNAL SESSION CLAIMS
