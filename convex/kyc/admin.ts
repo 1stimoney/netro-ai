@@ -1,6 +1,7 @@
 import {
   query,
   mutation,
+  internalQuery,
   type QueryCtx,
   type MutationCtx,
 } from '../_generated/server';
@@ -235,7 +236,45 @@ export const adminList = query({
   },
 });
 
-/** Return sensitive identity data and temporary document URLs to admins only. */
+/**
+ * Authorize a private KYC evidence read. The storage ID is returned only to
+ * an internal action after checking the current administrator session.
+ */
+export const authorizeDocumentRead = internalQuery({
+  args: {
+    applicationId: v.id('kycApplications'),
+    documentId: v.id('kycDocuments'),
+  },
+
+  handler: async (ctx, args) => {
+    const identity = await getAdminIdentity(ctx);
+    if (!identity) return null;
+
+    const application = await ctx.db.get(args.applicationId);
+
+    if (
+      !application ||
+      application.status === 'draft' ||
+      application.status === 'withdrawn'
+    ) {
+      return null;
+    }
+
+    const document = await ctx.db.get(args.documentId);
+
+    if (!document || document.applicationId !== application._id) {
+      return null;
+    }
+
+    return {
+      storageId: document.storageId,
+      contentType: document.contentType,
+      sizeBytes: document.sizeBytes,
+    };
+  },
+});
+
+/** Return sensitive identity data and evidence metadata to admins only. */
 export const adminDetail = query({
   args: {
     applicationId: v.id('kycApplications'),
@@ -274,16 +313,7 @@ export const adminDetail = query({
 
     const documents = await Promise.all(
       inspection.documents.map(async (document) => {
-        const metadata = await ctx.db.system.get(
-          '_storage',
-          document.storageId,
-        );
-
         const inspected = await inspectStoredDocument(ctx, document);
-        const url =
-          metadata && document.contentType === 'image/jpeg'
-            ? await ctx.storage.getUrl(document.storageId)
-            : null;
 
         return {
           id: document._id,
@@ -293,7 +323,6 @@ export const adminDetail = query({
           createdAt: document.createdAt,
           valid: inspected.valid,
           reason: inspected.reason,
-          url,
         };
       }),
     );
