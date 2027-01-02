@@ -406,14 +406,26 @@ function ApplicationTracking({ data }: { data: SubmissionData }) {
 
         <p className='mx-auto mt-4 max-w-md text-xs leading-relaxed text-muted'>
           {data.status === 'submitted'
-            ? 'Your development application has been recorded. Administrative review is not enabled yet.'
-            : 'The current application status is shown above. Financial eligibility requires separate authorization.'}
+            ? 'Your application has been recorded and is awaiting an administrator review.'
+            : data.status === 'under_review'
+              ? 'An administrator is reviewing your identity information and supporting documents.'
+              : data.status === 'approved'
+                ? 'Your identity verification has been approved. You may now request crypto withdrawals if your wallet is active.'
+                : data.status === 'rejected'
+                  ? 'Your application was not approved. Review the administrator feedback below.'
+                  : 'The current application status is shown above. Financial eligibility requires separate authorization.'}
         </p>
 
         {data.submittedAt !== null && (
           <p className='mt-4 text-xs text-muted'>
             Submitted {formatDate(data.submittedAt)}
           </p>
+        )}
+        {data.reviewReason && (
+          <div className='mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left'>
+            <p className='text-xs font-semibold text-amber-950'>Administrator feedback</p>
+            <p className='mt-1 text-xs leading-relaxed text-amber-900'>{data.reviewReason}</p>
+          </div>
         )}
 
         <div className='mt-5 rounded-2xl bg-surface p-3 text-left'>
