@@ -8,13 +8,15 @@ Production preparation is isolated on `production-readiness`. Do not merge this 
 
 The current application is still a development/simulation build:
 
-1. The Next.js authentication session and token routes reject requests outside `NODE_ENV=development`.
-2. The Convex authentication gateway and identity resolvers are coupled to `AUTH_SESSION_PREVIEW_ENABLED`.
-3. The default registration policy is test-only; the only multi-user mode is explicitly development mode.
-4. USD wallet provisioning, deposits, investment accrual and withdrawals use the `USD_TEST` asset and sandbox-only schema.
-5. Flutterwave checkout and transaction verification explicitly require test credentials and mark deposits as simulated.
-6. KYC country configuration is named and gated as development configuration.
-7. Withdrawal policy identifies the ledger asset as `USD_TEST` and live payouts are disabled.
+The production-readiness branch has removed the development-only route and identity gates. The current remaining blockers are:
+
+1. Production authentication must be deployed with `AUTH_REGISTRATION_MODE=login_only` initially. This permits existing active accounts to sign in while blocking new registration until approved Terms of Service and Privacy Notice links and consent capture are implemented.
+2. USD wallet provisioning, deposits, investment accrual and withdrawals still use the `USD_TEST` asset and sandbox-only schema.
+3. Flutterwave checkout and transaction verification explicitly require test credentials and mark deposits as simulated.
+4. KYC country configuration is named and gated as development configuration.
+5. Withdrawal policy identifies the ledger asset as `USD_TEST` and live payouts are disabled.
+
+The authentication changes do not activate deposits, investment funding, KYC approval or crypto payouts.
 
 Setting environment variables alone cannot turn these paths into production financial operations. Keep the production payment, wallet, KYC and payout gates closed until the corresponding code paths and tests are implemented.
 
@@ -29,6 +31,7 @@ Set these for the Production environment:
 - `NEXT_PUBLIC_CONVEX_URL`: production Convex deployment's `*.convex.cloud` URL.
 - `CONVEX_SITE_URL`: same deployment's `*.convex.site` URL.
 - `AUTH_APP_ORIGIN`: exact HTTPS origin of the production website, with no trailing slash.
+- `AUTH_REGISTRATION_MODE`: set to `login_only` until the legal pages and registration-consent flow are approved.
 - `AUTH_BRIDGE_SECRET`: 32 random bytes encoded as 64 lowercase hexadecimal characters.
 - `AUTH_JWT_KEY_ID`: production signing-key identifier, e.g. `netro-prod-v1`.
 - `AUTH_JWT_PRIVATE_KEY_B64`: base64-encoded PKCS#8 RSA private key. Keep this only in Vercel.
@@ -38,6 +41,8 @@ Set these for the Production environment:
 Set these on the production Convex deployment:
 
 - `CONVEX_SITE_URL`: exact production `*.convex.site` URL; must match the Vercel value.
+- `AUTH_REGISTRATION_MODE`: set to `login_only`; keep this in sync with Vercel.
+- `AUTH_SESSION_PREVIEW_ENABLED`: set to `false`. Authentication no longer depends on this development flag; keeping it false disables the legacy development wallet and sandbox provisioning paths.
 - `AUTH_BRIDGE_SECRET`: exactly the same value as Vercel.
 - `AUTH_JWT_KEY_ID`: exactly the same value as Vercel.
 - `AUTH_JWKS_JSON`: public JWKS generated from the matching private key; never put the private key here.
@@ -60,8 +65,8 @@ Generate a new RSA signing key pair for production. Do not reuse a development k
 
 ## Production release gates
 
-- [ ] Production authentication no longer depends on development preview flags.
-- [ ] Registration consent links to approved Terms of Service and Privacy Notice.
+- [x] Production login and session validation no longer depend on development preview flags.
+- [ ] Registration consent links to approved Terms of Service and Privacy Notice; keep registration in `login_only` mode until complete.
 - [ ] Production admin bootstrap and recovery process is tested.
 - [ ] Separate real USD asset and ledger accounts exist; no production transaction can reference `USD_TEST`.
 - [ ] Flutterwave live charge verification checks provider transaction ID, reference, amount, currency, status, and settlement/reconciliation state before an idempotent ledger credit.
