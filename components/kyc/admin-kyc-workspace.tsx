@@ -116,16 +116,18 @@ function IdentityField({ label, value }: { label: string; value: string }) {
 }
 
 function EvidenceCard({
+  applicationId,
   document,
 }: {
+  applicationId: Id<'kycApplications'>;
   document: KycDetailData['documents'][number];
 }) {
   return (
     <figure className='min-w-0 overflow-hidden rounded-2xl border border-border bg-white'>
       <div className='relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-slate-50'>
-        {document.url ? (
+        {document.id ? (
           <Image
-            src={document.url}
+            src={`/api/admin/kyc/document?applicationId=${encodeURIComponent(applicationId)}&documentId=${encodeURIComponent(document.id)}`}
             alt={documentLabels[document.kind]}
             fill
             unoptimized
@@ -345,7 +347,11 @@ function KycReviewDetail({ data }: { data: KycDetailData }) {
         ) : (
           <div className='mt-4 grid gap-4 sm:grid-cols-2'>
             {data.documents.map((document) => (
-              <EvidenceCard key={document.id} document={document} />
+              <EvidenceCard
+                key={document.id}
+                applicationId={data.id}
+                document={document}
+              />
             ))}
           </div>
         )}
