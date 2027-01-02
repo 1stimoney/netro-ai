@@ -8,6 +8,7 @@ import { ConvexError } from 'convex/values';
 
 import {
   ArrowDownToLine,
+  ArrowLeft,
   ArrowUpRight,
   Bitcoin,
   CheckCircle2,
@@ -19,6 +20,7 @@ import {
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { formatWalletAmount } from '@/lib/wallet/format';
+import { parseAtomic, parseDisplayAmount } from '@/convex/wallet/amounts';
 
 import {
   LiquidButton,
@@ -190,6 +192,10 @@ export default function WithdrawalWorkspace() {
   const wallet = useQuery(api.wallet.usd.current, {});
   const kyc = useQuery(api.kyc.applications.current, {});
   const history = useQuery(api.withdrawals.requests.current, {});
+  const withdrawalConfig = useQuery(
+    api.withdrawals.requests.configuration,
+    {},
+  );
 
   const createRequest = useMutation(api.withdrawals.requests.create);
   const cancelRequest = useMutation(api.withdrawals.requests.cancel);
@@ -205,6 +211,25 @@ export default function WithdrawalWorkspace() {
 
   const availableAtomic = wallet?.balances?.availableAtomic ?? '0';
   const availableLabel = formatWalletAmount(availableAtomic, 2);
+  const minimumAtomic = withdrawalConfig?.minimumAmountAtomic ?? '0';
+  const maximumAtomic = withdrawalConfig?.maximumAmountAtomic ?? '0';
+
+  let amountAtomic: string | null = null;
+  try {
+    if (amount.trim()) {
+      amountAtomic = parseDisplayAmount(amount, 2);
+    }
+  } catch {
+    amountAtomic = null;
+  }
+
+  const amountValid =
+    amountAtomic !== null &&
+    withdrawalConfig !== null &&
+    withdrawalConfig !== undefined &&
+    parseAtomic(amountAtomic) >= parseAtomic(minimumAtomic) &&
+    parseAtomic(amountAtomic) <= parseAtomic(maximumAtomic) &&
+    parseAtomic(amountAtomic) <= parseAtomic(availableAtomic);
 
   const kycApproved =
     kyc?.status === 'approved' &&
@@ -212,12 +237,30 @@ export default function WithdrawalWorkspace() {
     kyc.eligibility.eligible === true;
 
   const walletReady = wallet?.status === 'ready';
-  const canRequest = walletReady && kycApproved && wallet?.walletStatus === 'active';
+  const canRequest =
+    walletReady &&
+    kycApproved &&
+    wallet?.walletStatus === 'active' &&
+    withdrawalConfig !== null &&
+    withdrawalConfig !== undefined;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (inFlight.current || !canRequest) return;
+
+    if (!amountValid) {
+      setError(
+        amountAtomic !== null &&
+          parseAtomic(amountAtomic) > parseAtomic(availableAtomic)
+          ? 'Withdrawal amount cannot exceed your available USD balance.'
+          : amountAtomic !== null &&
+              parseAtomic(amountAtomic) < parseAtomic(minimumAtomic)
+            ? `The minimum withdrawal amount is ${formatWalletAmount(minimumAtomic, 2)}.`
+            : 'Enter a valid withdrawal amount within the available balance and withdrawal limits.',
+      );
+      return;
+    }
 
     inFlight.current = true;
     setPending(true);
@@ -317,7 +360,12 @@ export default function WithdrawalWorkspace() {
     }
   }
 
-  if (wallet === undefined || kyc === undefined || history === undefined) {
+  if (
+    wallet === undefined ||
+    kyc === undefined ||
+    history === undefined ||
+    withdrawalConfig === undefined
+  ) {
     return (
       <section className='mx-auto max-w-[1120px] space-y-6'>
         <LiquidSkeleton className='h-16 w-72 max-w-full' />
@@ -327,7 +375,7 @@ export default function WithdrawalWorkspace() {
     );
   }
 
-  if (wallet === null || history === null) {
+  if (wallet === null || history === null || withdrawalConfig === null) {
     return (
       <p role='status' className='text-sm text-muted'>
         Withdrawal information is unavailable for this session.
@@ -338,7 +386,14 @@ export default function WithdrawalWorkspace() {
   return (
     <section className='netro-reveal mx-auto w-full max-w-[1120px] space-y-7 pb-10'>
       <header>
-        <div className='flex size-14 items-center justify-center rounded-[20px] bg-primary-light text-primary'>
+        <Link
+          href='/wallet'
+          prefetch={false}
+          className='inline-flex items-center gap-2 text-xs font-medium text-muted hover:text-primary'>
+          <ArrowLeft size={16} aria-hidden='true' />
+          Back to wallet
+        </Link>
+        <div className='mt-6 flex size-14 items-center justify-center rounded-[20px] bg-primary-light text-primary'>
           <ArrowDownToLine size={28} strokeWidth={1.6} aria-hidden='true' />
         </div>
         <p className='mt-5 text-xs font-medium text-primary'>Wallet services</p>
@@ -415,11 +470,50 @@ export default function WithdrawalWorkspace() {
                     inputMode='decimal'
                     autoComplete='off'
                     value={amount}
-                    onChange={(event) => setAmount(event.target.value)}
+                    maxLength={11}
+                    aria-describedby='withdrawal-amount-help'
+                    onChange={(event) => {
+                      const next = event.target.value;
+
+                      if (!/^\\d{0,8}(?:\\.\\d{0,2})?$/.test(next)) {
+                        return;
+                      }
+
+                      if (next && !next.endsWith('.')) {
+                        try {
+                          const nextAtomic = parseDisplayAmount(next, 2);
+
+                          if (
+                            parseAtomic(nextAtomic) > parseAtomic(availableAtomic)
+                          ) {
+                            setError('Withdrawal amount cannot exceed your available USD balance.');
+                            return;
+                          }
+
+                          if (
+                            parseAtomic(nextAtomic) >
+                            parseAtomic(maximumAtomic)
+                          ) {
+                            setError(
+                              `The maximum withdrawal amount is ${formatWalletAmount(maximumAtomic, 2)}.`,
+                            );
+                            return;
+                          }
+                        } catch {
+                          return;
+                        }
+                      }
+
+                      setAmount(next);
+                      setError('');
+                    }}
                     placeholder='0.00'
                     className='h-12 min-w-0 flex-1 bg-transparent px-2 text-sm outline-none'
                   />
                 </div>
+                <p id='withdrawal-amount-help' className='mt-2 text-[11px] leading-relaxed text-muted'>
+                  Minimum: ${formatWalletAmount(minimumAtomic, 2)} · Maximum: ${formatWalletAmount(maximumAtomic, 2)} · Available: ${availableLabel}
+                </p>
               </label>
 
               <fieldset>
@@ -480,7 +574,12 @@ export default function WithdrawalWorkspace() {
                 type='submit'
                 loading={pending}
                 loadingLabel='Submitting request...'
-                disabled={pending || !canRequest || !amount.trim() || !destinationAddress.trim()}
+                disabled={
+                  pending ||
+                  !canRequest ||
+                  !amountValid ||
+                  !destinationAddress.trim()
+                }
                 className='w-full'>
                 Submit withdrawal request
                 <ArrowUpRight size={17} aria-hidden='true' />
