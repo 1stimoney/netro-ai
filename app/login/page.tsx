@@ -23,7 +23,7 @@ export default async function LoginPage() {
 
   return (
     <AuthShell>
-      <AuthForm mode='login' enabled={process.env.NODE_ENV === 'development'} />
+      <AuthForm mode='login' enabled={true} />
     </AuthShell>
   );
 }
