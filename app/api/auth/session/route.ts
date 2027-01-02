@@ -72,14 +72,6 @@ export async function POST(request: NextRequest) {
         return reply({ ok: false, reason: 'invalid_input' }, 400);
       }
 
-      const result = await authBridge({
-        operation: 'request',
-
-        email: body.email,
-
-        purpose: body.purpose,
-      });
-
       if (body.purpose === 'register' && body.developmentConsent !== true) {
         return reply(
           {
@@ -89,6 +81,14 @@ export async function POST(request: NextRequest) {
           400,
         );
       }
+
+      const result = await authBridge({
+        operation: 'request',
+
+        email: body.email,
+
+        purpose: body.purpose,
+      });
 
       return reply({
         ok: result.ok === true,
