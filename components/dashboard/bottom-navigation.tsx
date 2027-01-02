@@ -9,7 +9,6 @@ import {
   House,
   ChartNoAxesCombined,
   Wallet,
-  ArrowDownToLine,
   Activity,
   UserRound,
 } from 'lucide-react';
@@ -33,11 +32,6 @@ const navigationItems = [
     label: 'Wallet',
     href: '/wallet',
     icon: Wallet,
-  },
-  {
-    label: 'Withdraw',
-    href: '/withdrawals',
-    icon: ArrowDownToLine,
   },
   {
     label: 'Activity',
@@ -68,7 +62,7 @@ export default function BottomNavigation() {
           netro-bottom-nav
           pointer-events-auto
           mx-auto grid w-full
-          max-w-[520px] grid-cols-6
+          max-w-[460px] grid-cols-5
           gap-1 rounded-[30px] p-2
           sm:gap-2 sm:p-2.5
         '>
