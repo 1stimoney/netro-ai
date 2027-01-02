@@ -90,7 +90,7 @@ export function validateInvestmentTerms(input: {
   maximumInvestmentAtomic: string;
   returnRateBps: number;
   returnPeriods: number;
-  status: 'draft' | 'active' | 'paused' | 'archived';
+  status: 'draft' | 'active' | 'paused' | 'closed' | 'archived';
 }) {
   const minimum = parseAtomic(input.minimumInvestmentAtomic);
   const maximum = parseAtomic(input.maximumInvestmentAtomic);

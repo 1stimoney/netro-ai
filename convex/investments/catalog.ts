@@ -1,4 +1,4 @@
-import { query, mutation } from '../_generated/server';
+import { query, mutation, internalMutation } from '../_generated/server';
 
 import { ConvexError, v } from 'convex/values';
 
@@ -58,7 +58,7 @@ function parseTerms(args: {
   returnRatePercent: string;
   returnPeriods: number;
   offeringClosesAt: number | null;
-  status: 'draft' | 'active' | 'paused' | 'archived';
+  status: 'draft' | 'active' | 'paused' | 'closed' | 'archived';
 }) {
   try {
     const minimumInvestmentAtomic = parseDisplayAmount(args.minimumInvestment, 2);
@@ -166,6 +166,31 @@ export const adminList = query({
       products,
       checkedAt: Date.now(),
     };
+  },
+});
+
+/** Close expired offerings in bounded batches; the public purchase path also enforces the date. */
+export const closeExpiredOfferings = internalMutation({
+  args: {},
+
+  handler: async (ctx) => {
+    const now = Date.now();
+    const expired = await ctx.db
+      .query('investmentProducts')
+      .withIndex('by_status_offering_closes_at', (q) =>
+        q.eq('status', 'active').gte('offeringClosesAt', 1).lte('offeringClosesAt', now),
+      )
+      .order('asc')
+      .take(100);
+
+    for (const product of expired) {
+      await ctx.db.patch(product._id, {
+        status: 'closed',
+        updatedAt: now,
+      });
+    }
+
+    return { closed: expired.length, checkedAt: now };
   },
 });
 

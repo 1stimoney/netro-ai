@@ -31,7 +31,7 @@ import { useLiquid } from '@/components/liquid/liquid-provider';
 
 type Category = 'gpu_compute' | 'ai_infrastructure' | 'semiconductors';
 type Frequency = 'daily' | 'weekly' | 'monthly';
-type ProductStatus = 'draft' | 'active' | 'paused' | 'archived';
+type ProductStatus = 'draft' | 'active' | 'paused' | 'closed' | 'archived';
 
 type ProductFormValues = {
   name: string;
@@ -70,6 +70,7 @@ const statusOptions: { value: ProductStatus; label: string }[] = [
   { value: 'draft', label: 'Draft' },
   { value: 'active', label: 'Active — available to investors' },
   { value: 'paused', label: 'Paused — new investments blocked' },
+  { value: 'closed', label: 'Closed — no new investments' },
   { value: 'archived', label: 'Archived' },
 ];
 

@@ -17,6 +17,7 @@ export const investmentProductStatus = v.union(
   v.literal('draft'),
   v.literal('active'),
   v.literal('paused'),
+  v.literal('closed'),
   v.literal('archived'),
 );
 
@@ -48,6 +49,7 @@ export const investmentProductsTable = defineTable({
 })
   .index('by_slug', ['slug'])
   .index('by_status', ['status'])
+  .index('by_status_offering_closes_at', ['status', 'offeringClosesAt'])
   .index('by_created_at', ['createdAt']);
 
 export const investmentsTable = defineTable({
