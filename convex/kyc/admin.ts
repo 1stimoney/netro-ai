@@ -5,7 +5,7 @@ import {
   type MutationCtx,
 } from '../_generated/server';
 
-import type { Doc, Id } from '../_generated/dataModel';
+import type { Doc } from '../_generated/dataModel';
 
 import { ConvexError, v } from 'convex/values';
 
