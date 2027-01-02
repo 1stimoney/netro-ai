@@ -8,6 +8,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import {
   House,
   ChartNoAxesCombined,
+  BriefcaseBusiness,
   Wallet,
   Activity,
   UserRound,
@@ -27,6 +28,11 @@ const navigationItems = [
     label: 'Invest',
     href: '/invest',
     icon: ChartNoAxesCombined,
+  },
+  {
+    label: 'Portfolio',
+    href: '/portfolio',
+    icon: BriefcaseBusiness,
   },
   {
     label: 'Wallet',
@@ -62,7 +68,7 @@ export default function BottomNavigation() {
           netro-bottom-nav
           pointer-events-auto
           mx-auto grid w-full
-          max-w-[460px] grid-cols-5
+          max-w-[540px] grid-cols-6
           gap-1 rounded-[30px] p-2
           sm:gap-2 sm:p-2.5
         '>
@@ -145,7 +151,7 @@ export default function BottomNavigation() {
               <span
                 className={`
                   whitespace-nowrap
-                  text-[10px]
+                  text-[9px]
                   leading-none
                   transition-colors
                   sm:text-[11px]

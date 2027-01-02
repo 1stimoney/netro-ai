@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useMutation, useQuery } from 'convex/react';
 import { ConvexError } from 'convex/values';
@@ -14,6 +14,7 @@ import {
   LockKeyhole,
   Sparkles,
   Wallet,
+  X,
 } from 'lucide-react';
 
 import { api } from '@/convex/_generated/api';
@@ -73,6 +74,28 @@ export default function InvestmentWorkspace() {
   const [error, setError] = useState('');
   const inFlight = useRef(false);
 
+  useEffect(() => {
+    if (!selectedProductId) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setSelectedProductId(null);
+        setAmount('');
+        setError('');
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedProductId]);
+
   const selectedProduct =
     catalogue?.products.find((product) => product.id === selectedProductId) ??
     null;
@@ -111,6 +134,12 @@ export default function InvestmentWorkspace() {
 
     setSelectedProductId(productId);
     setAmount(formatAtomicAmount(product.minimumInvestmentAtomic, 2));
+    setError('');
+  }
+
+  function closeInvestmentDialog() {
+    setSelectedProductId(null);
+    setAmount('');
     setError('');
   }
 
@@ -207,6 +236,15 @@ export default function InvestmentWorkspace() {
         <p className='mt-3 max-w-2xl text-sm leading-relaxed text-muted'>
           Explore administrator-published technology infrastructure themes and track your simulated investment positions.
         </p>
+
+        <Link
+          href='/portfolio'
+          prefetch={false}
+          className='mt-4 inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-white px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-indigo-200 hover:text-primary'>
+          <Layers3 size={15} aria-hidden='true' />
+          My investment portfolio
+          <ArrowUpRight size={14} aria-hidden='true' />
+        </Link>
       </header>
 
       <section className='rounded-[24px] border border-amber-200 bg-amber-50 p-4'>
@@ -316,129 +354,131 @@ export default function InvestmentWorkspace() {
       </section>
 
       {selectedProduct && (
-        <section className={cardClass}>
-          <div className='flex flex-wrap items-start justify-between gap-3'>
-            <div>
-              <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-primary'>Investment request</p>
-              <h2 className='mt-1 text-lg font-semibold'>{selectedProduct.name}</h2>
-              <p className='mt-1 text-xs text-muted'>Return: {(selectedProduct.returnRateBps / 100).toFixed(2)}% per {frequencyUnit(selectedProduct.frequency)}</p>
+        <div
+          className='fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-sm sm:items-center sm:p-5'
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeInvestmentDialog();
+          }}>
+          <section
+            role='dialog'
+            aria-modal='true'
+            aria-labelledby='investment-dialog-title'
+            className='netro-reveal max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-[28px] border border-white/70 bg-white p-5 shadow-2xl sm:rounded-[28px] sm:p-7'>
+            <div className='flex items-start justify-between gap-4'>
+              <div className='min-w-0'>
+                <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-primary'>Investment request</p>
+                <h2 id='investment-dialog-title' className='mt-1 text-xl font-semibold tracking-tight'>{selectedProduct.name}</h2>
+                <p className='mt-1 text-xs text-muted'>Simulated return: {(selectedProduct.returnRateBps / 100).toFixed(2)}% per {frequencyUnit(selectedProduct.frequency)}</p>
+              </div>
+              <button
+                type='button'
+                onClick={closeInvestmentDialog}
+                aria-label='Close investment dialog'
+                className='flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-muted transition-colors hover:bg-surface hover:text-foreground'>
+                <X size={18} aria-hidden='true' />
+              </button>
             </div>
-            <button type='button' onClick={() => { setSelectedProductId(null); setAmount(''); setError(''); }} className='text-xs font-medium text-muted hover:text-foreground'>Close</button>
-          </div>
 
-          <label className='mt-5 block max-w-md'>
-            <span className='mb-2 block text-xs font-medium'>Investment amount (USD)</span>
-            <div className='flex items-center rounded-xl border border-border bg-white px-3 focus-within:border-primary'>
-              <span className='text-sm text-muted'>$</span>
-              <input
-                type='text'
-                inputMode='decimal'
-                autoComplete='off'
-                maxLength={11}
-                value={amount}
-                onChange={(event) => {
-                  const next = event.target.value;
-                  if (!/^\d{0,8}(?:\.\d{0,2})?$/.test(next)) return;
-                  if (next && !next.endsWith('.')) {
-                    try {
-                      const nextAtomic = parseDisplayAmount(next, 2);
-                      if (parseAtomic(nextAtomic) > parseAtomic(availableAtomic)) {
-                        setAmount(next);
-                        setError('Investment amount cannot exceed your available balance.');
+            <div className='mt-5 grid grid-cols-2 gap-3'>
+              <div className='rounded-2xl bg-surface p-3'>
+                <p className='text-[10px] text-muted'>Available balance</p>
+                <p className='mt-1 text-base font-semibold tabular-nums'>\${formatWalletAmount(availableAtomic, 2)}</p>
+                <p className='text-[10px] text-muted'>USD_TEST</p>
+              </div>
+              <div className='rounded-2xl bg-surface p-3'>
+                <p className='text-[10px] text-muted'>Return schedule</p>
+                <p className='mt-1 text-base font-semibold capitalize'>{selectedProduct.frequency}</p>
+                <p className='text-[10px] text-muted'>per period</p>
+              </div>
+            </div>
+
+            <label className='mt-5 block'>
+              <span className='mb-2 block text-xs font-medium'>Investment amount (USD)</span>
+              <div className='flex items-center rounded-xl border border-border bg-white px-3 focus-within:border-primary'>
+                <span className='text-sm text-muted'>$</span>
+                <input
+                  type='text'
+                  inputMode='decimal'
+                  autoComplete='off'
+                  autoFocus
+                  maxLength={11}
+                  value={amount}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    if (!/^\d{0,8}(?:\.\d{0,2})?$/.test(next)) return;
+                    if (next && !next.endsWith('.')) {
+                      try {
+                        const nextAtomic = parseDisplayAmount(next, 2);
+                        if (parseAtomic(nextAtomic) > parseAtomic(availableAtomic)) {
+                          setAmount(next);
+                          setError('Investment amount cannot exceed your available balance.');
+                          return;
+                        }
+                        if (parseAtomic(nextAtomic) > parseAtomic(selectedProduct.maximumInvestmentAtomic)) {
+                          setAmount(next);
+                          setError('Investment amount exceeds this product maximum.');
+                          return;
+                        }
+                      } catch {
                         return;
                       }
-                      if (parseAtomic(nextAtomic) > parseAtomic(selectedProduct.maximumInvestmentAtomic)) {
-                        setAmount(next);
-                        setError('Investment amount exceeds this product maximum.');
-                        return;
-                      }
-                    } catch {
-                      return;
                     }
-                  }
-                  setAmount(next);
-                  setError('');
-                }}
-                className='h-12 min-w-0 flex-1 bg-transparent px-2 text-sm outline-none'
-                placeholder='0.00'
-              />
+                    setAmount(next);
+                    setError('');
+                  }}
+                  className='h-12 min-w-0 flex-1 bg-transparent px-2 text-sm outline-none'
+                  placeholder='0.00'
+                  aria-describedby='investment-amount-hint'
+                />
+              </div>
+              <p id='investment-amount-hint' className='mt-2 text-[10px] leading-relaxed text-muted'>
+                Minimum \${formatWalletAmount(selectedProduct.minimumInvestmentAtomic, 2)} · Maximum \${formatWalletAmount(selectedProduct.maximumInvestmentAtomic, 2)} · Available \${formatWalletAmount(availableAtomic, 2)}
+              </p>
+            </label>
+
+            {error && <p role='alert' className='mt-3 rounded-xl bg-red-50 p-3 text-xs text-red-700'>{error}</p>}
+
+            <div className='mt-5 rounded-2xl border border-border p-4'>
+              <p className='text-xs font-semibold'>Before you confirm</p>
+              <p className='mt-1 text-[11px] leading-relaxed text-muted'>
+                Your principal will be deducted from your available USD_TEST wallet balance. The return rate and frequency are fixed for this position. This is a development simulation, not a purchase of company shares or real-world assets.
+              </p>
             </div>
-            <p className='mt-2 text-[10px] leading-relaxed text-muted'>
-              Minimum ${formatWalletAmount(selectedProduct.minimumInvestmentAtomic, 2)} · Maximum ${formatWalletAmount(selectedProduct.maximumInvestmentAtomic, 2)} · Available ${formatWalletAmount(availableAtomic, 2)}
-            </p>
-          </label>
 
-          {error && <p role='alert' className='mt-3 max-w-md rounded-xl bg-red-50 p-3 text-xs text-red-700'>{error}</p>}
-
-          <div className='mt-5 flex flex-wrap items-center gap-3'>
-            <LiquidButton
-              onClick={() => void handleInvest()}
-              loading={pending}
-              loadingLabel='Creating investment...'
-              disabled={!amountValid || pending || !walletReady || !kycApproved}>
-              Confirm investment
-            </LiquidButton>
-            <p className='text-[10px] text-muted'>Principal is deducted from available USD_TEST balance.</p>
-          </div>
-        </section>
-      )}
-
-      <section className='space-y-4'>
-        <div>
-          <h2 className='text-xl font-semibold tracking-tight'>Your investments</h2>
-          <p className='mt-1 text-xs text-muted'>Principal, agreed return terms and the next scheduled credit.</p>
+            <div className='mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:items-center'>
+              <button
+                type='button'
+                onClick={closeInvestmentDialog}
+                disabled={pending}
+                className='inline-flex min-h-11 items-center justify-center rounded-full border border-border px-5 py-3 text-xs font-semibold text-foreground transition-colors hover:bg-surface disabled:opacity-50'>
+                Cancel
+              </button>
+              <LiquidButton
+                onClick={() => void handleInvest()}
+                loading={pending}
+                loadingLabel='Creating investment...'
+                disabled={!amountValid || pending || !walletReady || !kycApproved}
+                className='sm:flex-1'>
+                Confirm investment
+              </LiquidButton>
+            </div>
+          </section>
         </div>
-
-        {portfolio.positions.length === 0 ? (
-          <div className={cardClass}>
-            <p className='text-sm font-semibold'>No investment positions yet</p>
-            <p className='mt-1 text-xs text-muted'>When you invest in an active opportunity, your position and return schedule will appear here.</p>
-          </div>
-        ) : (
-          <div className='space-y-3'>
-            {portfolio.positions.map((position) => (
-              <article key={position.id} className={cardClass}>
-                <div className='flex flex-wrap items-start justify-between gap-3'>
-                  <div className='min-w-0'>
-                    <p className='text-[10px] font-semibold uppercase tracking-[0.1em] text-primary'>{position.brand} · {position.category.replaceAll('_', ' ')}</p>
-                    <h3 className='mt-1 text-sm font-semibold'>{position.name}</h3>
-                    <p className='mt-1 text-[10px] text-muted'>Started {formatDate(position.startedAt)}</p>
-                  </div>
-                  <span className={`rounded-full px-3 py-1.5 text-[10px] font-semibold ${position.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-surface text-muted'}`}>{position.status}</span>
-                </div>
-                <div className='mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4'>
-                  <div><p className='text-[10px] text-muted'>Principal</p><p className='mt-1 text-sm font-semibold tabular-nums'>${formatWalletAmount(position.principalAtomic, 2)}</p></div>
-                  <div><p className='text-[10px] text-muted'>Return rate</p><p className='mt-1 text-sm font-semibold'>{(position.returnRateBps / 100).toFixed(2)}% / {position.frequency}</p></div>
-                  <div><p className='text-[10px] text-muted'>Returns credited</p><p className='mt-1 text-sm font-semibold tabular-nums'>${formatWalletAmount(position.totalReturnsAtomic, 2)}</p></div>
-                  <div><p className='text-[10px] text-muted'>Next return check</p><p className='mt-1 text-xs font-semibold'>{formatDate(position.nextReturnAt)}</p></div>
-                </div>
-                <p className='mt-3 text-[10px] text-muted'>{position.returnCount} return period{position.returnCount === 1 ? '' : 's'} recorded. Terms are fixed for this position.</p>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-
+      )}
       <section className={cardClass}>
-        <h2 className='text-sm font-semibold'>Return history</h2>
-        {portfolio.returns.length === 0 ? (
-          <p className='mt-2 text-xs text-muted'>No scheduled return credits have been recorded yet.</p>
-        ) : (
-          <div className='mt-3 divide-y divide-border'>
-            {portfolio.returns.slice(0, 20).map((record) => {
-              const position = portfolio.positions.find((item) => item.id === record.investmentId);
-              return (
-                <div key={record.id} className='flex flex-wrap items-center justify-between gap-3 py-3'>
-                  <div>
-                    <p className='text-xs font-medium'>{position?.name ?? 'Investment return'}</p>
-                    <p className='mt-1 text-[10px] text-muted'>{formatDate(record.periodEndAt)} · {record.frequency}</p>
-                  </div>
-                  <p className='text-sm font-semibold tabular-nums text-emerald-700'>+${formatWalletAmount(record.returnAmountAtomic, 2)}</p>
-                </div>
-              );
-            })}
+        <div className='flex flex-wrap items-center justify-between gap-4'>
+          <div className='min-w-0'>
+            <p className='text-xs font-semibold'>Already invested?</p>
+            <p className='mt-1 text-xs leading-relaxed text-muted'>View your positions, credited returns, upcoming return dates and full investment history in one place.</p>
           </div>
-        )}
+          <Link
+            href='/portfolio'
+            prefetch={false}
+            className='inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-primary-hover'>
+            Open my portfolio
+            <ArrowUpRight size={14} aria-hidden='true' />
+          </Link>
+        </div>
       </section>
     </section>
   );
