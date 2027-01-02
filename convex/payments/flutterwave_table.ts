@@ -37,7 +37,11 @@ export const flutterwaveDepositsTable = defineTable({
 
   failureReason: v.optional(v.string()),
   verificationSource: v.optional(
-    v.union(v.literal('inline_callback'), v.literal('webhook')),
+    v.union(
+      v.literal('inline_callback'),
+      v.literal('webhook'),
+      v.literal('admin_recheck'),
+    ),
   ),
 
   createdAt: v.number(),

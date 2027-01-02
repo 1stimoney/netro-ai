@@ -1,9 +1,11 @@
 'use client';
 
-import { useQuery } from 'convex/react';
+import { useMutation, useQuery } from 'convex/react';
+import { useState } from 'react';
 import { CreditCard, ShieldCheck, Clock3, AlertTriangle } from 'lucide-react';
 
 import { api } from '@/convex/_generated/api';
+import type { Id } from '@/convex/_generated/dataModel';
 import { formatWalletAmount } from '@/lib/wallet/format';
 import { LiquidSkeleton } from '@/components/liquid/liquid-loading';
 import { LiquidEmpty } from '@/components/liquid/liquid-empty';
@@ -27,8 +29,21 @@ const statusStyle: Record<string, string> = {
   review_required: 'bg-orange-50 text-orange-800',
 };
 
+type StatusFilter =
+  | 'all'
+  | 'pending'
+  | 'succeeded'
+  | 'failed'
+  | 'expired'
+  | 'review_required';
+
 export default function AdminDepositsWorkspace() {
-  const data = useQuery(api.payments.flutterwave.adminList, { status: 'all' });
+  const [status, setStatus] = useState<StatusFilter>('all');
+  const [transactionIds, setTransactionIds] = useState<Record<string, string>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState('');
+  const requestVerification = useMutation(api.payments.flutterwave.adminRequestVerification);
+  const data = useQuery(api.payments.flutterwave.adminList, { status });
 
   if (data === undefined) {
     return (
@@ -93,10 +108,28 @@ export default function AdminDepositsWorkspace() {
               {credited} of these recent records have a ledger credit.
             </p>
           </div>
-          <span className='rounded-full bg-indigo-50 px-3 py-1.5 text-[10px] font-medium text-indigo-700'>
-            USD · Sandbox
-          </span>
+          <div className='flex items-center gap-2'>
+            <select
+              aria-label='Filter deposits by status'
+              value={status}
+              onChange={(event) => setStatus(event.target.value as StatusFilter)}
+              className='rounded-full border border-border bg-white px-3 py-2 text-xs'>
+              <option value='all'>All statuses</option>
+              <option value='pending'>Pending</option>
+              <option value='succeeded'>Succeeded</option>
+              <option value='failed'>Failed</option>
+              <option value='expired'>Expired</option>
+              <option value='review_required'>Needs review</option>
+            </select>
+            <span className='rounded-full bg-indigo-50 px-3 py-1.5 text-[10px] font-medium text-indigo-700'>
+              USD · Sandbox
+            </span>
+          </div>
         </div>
+
+        {actionMessage && (
+          <p role='status' className='mt-4 rounded-xl bg-primary-light p-3 text-xs text-primary'>{actionMessage}</p>
+        )}
 
         {deposits.length === 0 ? (
           <div className='mt-5'>
@@ -156,6 +189,51 @@ export default function AdminDepositsWorkspace() {
                   <p className='mt-3 rounded-xl bg-orange-50 p-3 text-xs leading-relaxed text-orange-800'>
                     {deposit.failureReason}
                   </p>
+                )}
+
+                {(deposit.status === 'pending' ||
+                  deposit.status === 'expired' ||
+                  deposit.status === 'review_required') && (
+                  <div className='mt-4 flex flex-col gap-2 sm:flex-row'>
+                    <input
+                      type='text'
+                      inputMode='numeric'
+                      aria-label={'Flutterwave transaction ID for ' + deposit.txRef}
+                      placeholder='Enter Flutterwave transaction ID'
+                      value={transactionIds[deposit.id] ?? deposit.providerTransactionId ?? ''}
+                      onChange={(event) =>
+                        setTransactionIds((current) => ({
+                          ...current,
+                          [deposit.id]: event.target.value,
+                        }))
+                      }
+                      className='min-w-0 flex-1 rounded-xl border border-border bg-white px-3 py-2 text-xs font-mono'
+                    />
+                    <button
+                      type='button'
+                      disabled={
+                        busyId === deposit.id ||
+                        !/^[0-9]{1,24}$/.test(
+                          transactionIds[deposit.id] ?? deposit.providerTransactionId ?? '',
+                        )
+                      }
+                      onClick={() => {
+                        const transactionId =
+                          transactionIds[deposit.id] ?? deposit.providerTransactionId ?? '';
+                        setBusyId(deposit.id);
+                        setActionMessage('');
+                        void requestVerification({
+                          depositId: deposit.id as Id<'flutterwaveDeposits'>,
+                          transactionId,
+                        })
+                          .then(() => setActionMessage('Server-side verification queued for ' + deposit.txRef + '.'))
+                          .catch(() => setActionMessage('Verification could not be queued. Check the transaction ID and retry.'))
+                          .finally(() => setBusyId(null));
+                      }}
+                      className='rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50'>
+                      {busyId === deposit.id ? 'Queuing…' : 'Reverify with Flutterwave'}
+                    </button>
+                  </div>
                 )}
               </article>
             ))}

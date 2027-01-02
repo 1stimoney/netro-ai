@@ -14,6 +14,7 @@ import {
   getInvestorIdentity,
   requireInvestor,
   getAdminIdentity,
+  requireAdmin,
 } from '../auth/identity';
 import { isAuthEmailAllowed } from '../auth/policy';
 
@@ -440,7 +441,7 @@ export const processTransaction = internalAction({
   args: {
     transactionId: v.string(),
     txRef: v.string(),
-    source: v.union(v.literal('inline_callback'), v.literal('webhook')),
+    source: v.union(v.literal('inline_callback'), v.literal('webhook'), v.literal('admin_recheck')),
   },
   handler: async (ctx, args) => {
     if (!isFlutterwaveSandboxEnabled()) {
@@ -551,7 +552,7 @@ export const recordVerifiedPayment = internalMutation({
     flwRef: v.string(),
     providerCreatedAt: v.optional(v.number()),
     verifiedAt: v.number(),
-    source: v.union(v.literal('inline_callback'), v.literal('webhook')),
+    source: v.union(v.literal('inline_callback'), v.literal('webhook'), v.literal('admin_recheck')),
   },
   handler: async (ctx, args) => {
     if (!isFlutterwaveSandboxEnabled()) {
@@ -641,7 +642,10 @@ export const recordVerifiedPayment = internalMutation({
           args.providerCreatedAt > deposit.expiresAt
         : args.verifiedAt > deposit.expiresAt);
 
-    if (mismatch || deposit.status !== 'pending') {
+    if (
+      mismatch ||
+      (deposit.status !== 'pending' && deposit.status !== 'review_required')
+    ) {
       await ctx.db.patch(deposit._id, {
         status: 'review_required',
         paymentVerified: true,
@@ -800,7 +804,7 @@ export const recordFailedPayment = internalMutation({
     txRef: v.string(),
     failureReason: v.string(),
     verifiedAt: v.number(),
-    source: v.union(v.literal('inline_callback'), v.literal('webhook')),
+    source: v.union(v.literal('inline_callback'), v.literal('webhook'), v.literal('admin_recheck')),
   },
   handler: async (ctx, args) => {
     if (!isFlutterwaveSandboxEnabled()) {
@@ -852,6 +856,47 @@ export const recordFailedPayment = internalMutation({
   },
 });
 
+/* ADMIN-INITIATED SERVER-SIDE RECHECK */
+
+export const adminRequestVerification = mutation({
+  args: {
+    depositId: v.id('flutterwaveDeposits'),
+    transactionId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    if (!isFlutterwaveSandboxEnabled()) {
+      fail('Flutterwave sandbox verification is disabled.');
+    }
+    if (!/^[0-9]{1,24}$/.test(args.transactionId)) {
+      fail('Enter a valid Flutterwave transaction ID.');
+    }
+
+    const deposit = await ctx.db.get(args.depositId);
+    if (!deposit) fail('Deposit request is unavailable.');
+    if (deposit.status !== 'pending' && deposit.status !== 'review_required') {
+      fail('Only pending or review-required deposits can be reverified.');
+    }
+    if (
+      deposit.providerTransactionId !== undefined &&
+      deposit.providerTransactionId !== args.transactionId
+    ) {
+      fail('A different Flutterwave transaction is already linked to this deposit.');
+    }
+
+    await ctx.scheduler.runAfter(
+      0,
+      internal.payments.flutterwave.processTransaction,
+      {
+        transactionId: args.transactionId,
+        txRef: deposit.txRef,
+        source: 'admin_recheck',
+      },
+    );
+    return { queued: true };
+  },
+});
+
 /* ADMIN DEPOSIT MONITORING */
 
 export const adminList = query({
@@ -876,13 +921,8 @@ export const adminList = query({
       .withIndex('by_created_at')
       .order('desc')
       .take(100);
-    const filtered =
-      !args.status || args.status === 'all'
-        ? records
-        : records.filter((record) => record.status === args.status);
-
-    const deposits = await Promise.all(
-      filtered.map(async (deposit) => {
+    const mapped = await Promise.all(
+      records.map(async (deposit) => {
         const investor = await ctx.db.get(deposit.userId);
         return {
           ...serializeDeposit(deposit),
@@ -900,6 +940,11 @@ export const adminList = query({
         };
       }),
     );
+
+    const deposits =
+      !args.status || args.status === 'all'
+        ? mapped
+        : mapped.filter((deposit) => deposit.status === args.status);
 
     return { deposits, checkedAt: Date.now() };
   },
