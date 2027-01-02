@@ -42,7 +42,7 @@ async function sha256Hex(value: string) {
 
 async function buildPayloadHash(amount: string, customerEmail: string, txRef: string) {
   const secretKey = process.env.FLW_SECRET_KEY;
-  if (!secretKey) fail('Flutterwave secret key is unavailable.');
+  if (!secretKey) fail('Card payment credentials are unavailable.');
 
   const amountForInline = String(Number(amount));
   const hashedSecretKey = await sha256Hex(secretKey);
@@ -337,7 +337,7 @@ export const create = mutation({
       )
       .take(POLICY.maximumPending);
     if (pending.length >= POLICY.maximumPending) {
-      fail('Too many pending Flutterwave deposits.');
+      fail('Too many pending card deposits.');
     }
 
     const depositId = await ctx.db.insert('flutterwaveDeposits', {
@@ -417,7 +417,7 @@ export const requestVerification = mutation({
   handler: async (ctx, args) => {
     const { user } = await requireInvestor(ctx);
     if (!/^[0-9]{1,24}$/.test(args.transactionId)) {
-      fail('Invalid Flutterwave transaction ID.');
+      fail('Invalid payment transaction ID.');
     }
 
     const deposit = await ctx.db.get(args.depositId);
@@ -454,13 +454,13 @@ export const processTransaction = internalAction({
   },
   handler: async (ctx, args): Promise<FlutterwaveProcessResult> => {
     if (!isFlutterwaveSandboxEnabled()) {
-      fail('Flutterwave sandbox verification is disabled.');
+      fail('Payment verification is unavailable.');
     }
     if (
       !/^[0-9]{1,24}$/.test(args.transactionId) ||
       !/^netro_[A-Za-z0-9]+_[a-f0-9]{32}$/.test(args.txRef)
     ) {
-      fail('Invalid Flutterwave verification reference.');
+      fail('Invalid payment verification reference.');
     }
 
     const response = await fetch(
@@ -477,7 +477,7 @@ export const processTransaction = internalAction({
       },
     );
     if (!response.ok) {
-      throw new Error('Flutterwave transaction verification request failed.');
+      throw new Error('Payment verification request failed.');
     }
 
     const payload = (await response.json()) as {
@@ -494,13 +494,13 @@ export const processTransaction = internalAction({
     };
     const transaction = payload.data;
     if (payload.status !== 'success' || !transaction) {
-      throw new Error('Flutterwave did not return a verifiable transaction.');
+      throw new Error('The payment provider did not return a verifiable transaction.');
     }
     if (
       String(transaction.id) !== args.transactionId ||
       transaction.tx_ref !== args.txRef
     ) {
-      fail('Flutterwave transaction reference does not match the deposit.');
+      fail('Payment transaction reference does not match the deposit.');
     }
 
     if (transaction.status === 'successful') {
@@ -539,7 +539,7 @@ export const processTransaction = internalAction({
         {
           transactionId: args.transactionId,
           txRef: args.txRef,
-          failureReason: 'Flutterwave transaction status: ' + transaction.status,
+          failureReason: 'Payment transaction status: ' + transaction.status,
           verifiedAt: Date.now(),
           source: args.source,
         },
@@ -565,14 +565,14 @@ export const recordVerifiedPayment = internalMutation({
   },
   handler: async (ctx, args) => {
     if (!isFlutterwaveSandboxEnabled()) {
-      fail('Flutterwave sandbox settlement is disabled.');
+      fail('Payment settlement is unavailable.');
     }
 
     const deposit = await ctx.db
       .query('flutterwaveDeposits')
       .withIndex('by_tx_ref', (q) => q.eq('txRef', args.txRef))
       .unique();
-    if (!deposit) fail('Matching Flutterwave deposit was not found.');
+    if (!deposit) fail('Matching deposit request was not found.');
 
     if (
       deposit.provider !== 'flutterwave' ||
@@ -581,7 +581,7 @@ export const recordVerifiedPayment = internalMutation({
       deposit.currency !== 'USD' ||
       deposit.txRef !== args.txRef
     ) {
-      fail('Flutterwave deposit identity is inconsistent.');
+      fail('Payment deposit identity is inconsistent.');
     }
 
     const byTransaction = await ctx.db
@@ -591,7 +591,7 @@ export const recordVerifiedPayment = internalMutation({
       )
       .unique();
     if (byTransaction && byTransaction._id !== deposit._id) {
-      fail('Flutterwave transaction ID is already linked to another deposit.');
+      fail('Payment transaction ID is already linked to another deposit.');
     }
     if (
       deposit.providerTransactionId !== undefined &&
@@ -637,7 +637,7 @@ export const recordVerifiedPayment = internalMutation({
         deposit.ledgerTransactionId !== ledger._id ||
         deposit.creditedAt === undefined
       ) {
-        fail('Previously credited Flutterwave deposit is inconsistent.');
+        fail('Previously credited deposit is inconsistent.');
       }
       return {
         status: 'succeeded' as const,
@@ -754,7 +754,7 @@ export const recordVerifiedPayment = internalMutation({
       .unique();
 
     if (existingByIdempotency || existingBySource || existingNotification) {
-      fail('Unexpected pre-existing Flutterwave ledger credit records.');
+      fail('Unexpected pre-existing deposit ledger credit records.');
     }
 
     const ledger = await postLedgerTransaction(ctx, {
@@ -767,11 +767,11 @@ export const recordVerifiedPayment = internalMutation({
       ],
     });
     if (ledger.duplicate) {
-      fail('Unexpected duplicate Flutterwave ledger transaction.');
+      fail('Unexpected duplicate deposit ledger transaction.');
     }
 
     const transaction = await ctx.db.get(ledger.transactionId);
-    if (!transaction) fail('Flutterwave ledger transaction could not be confirmed.');
+    if (!transaction) fail('Deposit ledger transaction could not be confirmed.');
 
     const creditedAt = transaction.createdAt;
     await ctx.db.patch(deposit._id, {
@@ -796,7 +796,7 @@ export const recordVerifiedPayment = internalMutation({
       title: 'USD deposit credited',
       message:
         '$' + formatAtomicAmount(deposit.amountAtomic, 2) +
-        ' was credited to your USD sandbox wallet after Flutterwave verification.',
+        ' was credited to your USD sandbox wallet after payment verification.',
       eventKey,
       createdAt: creditedAt,
     });
@@ -823,14 +823,14 @@ export const recordFailedPayment = internalMutation({
   },
   handler: async (ctx, args) => {
     if (!isFlutterwaveSandboxEnabled()) {
-      fail('Flutterwave sandbox verification is disabled.');
+      fail('Payment verification is unavailable.');
     }
 
     const deposit = await ctx.db
       .query('flutterwaveDeposits')
       .withIndex('by_tx_ref', (q) => q.eq('txRef', args.txRef))
       .unique();
-    if (!deposit) fail('Matching Flutterwave deposit was not found.');
+    if (!deposit) fail('Matching deposit request was not found.');
     if (deposit.ledgerCredited || deposit.status === 'succeeded') {
       return { status: 'succeeded' as const, duplicate: true };
     }
@@ -842,7 +842,7 @@ export const recordFailedPayment = internalMutation({
       )
       .unique();
     if (byTransaction && byTransaction._id !== deposit._id) {
-      fail('Flutterwave transaction ID is already linked to another deposit.');
+      fail('Payment transaction ID is already linked to another deposit.');
     }
     if (
       deposit.providerTransactionId !== undefined &&
@@ -881,10 +881,10 @@ export const adminRequestVerification = mutation({
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
     if (!isFlutterwaveSandboxEnabled()) {
-      fail('Flutterwave sandbox verification is disabled.');
+      fail('Payment verification is unavailable.');
     }
     if (!/^[0-9]{1,24}$/.test(args.transactionId)) {
-      fail('Enter a valid Flutterwave transaction ID.');
+      fail('Enter a valid payment transaction ID.');
     }
 
     const deposit = await ctx.db.get(args.depositId);
