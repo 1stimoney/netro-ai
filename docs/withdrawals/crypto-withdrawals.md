@@ -67,6 +67,8 @@ The request workflow retains the existing fail-closed sandbox gate:
 
 KYC must also be enabled and the investor's latest application must be approved and current. An administrator reviews submitted applications in `/admin/kyc`; approval is blocked if the submitted profile snapshot, eligibility checks, or required document integrity checks no longer pass. Admin sign-in uses the existing email OTP flow; the admin email must be permitted by the current authentication email policy.
 
+The development KYC flow requires `AUTH_SESSION_PREVIEW_ENABLED=true`, `KYC_DEV_ENABLED=true`, `KYC_DEV_SUBMISSION_ENABLED=true`, `KYC_DEV_DOCUMENT_UPLOADS_ENABLED=true`, `KYC_DEV_SELFIE_UPLOADS_ENABLED=true`, and a configured `KYC_DEV_ALLOWED_COUNTRIES` allowlist. Use synthetic test data only.
+
 ## Local verification
 
 After pulling the branch:
@@ -74,5 +76,6 @@ After pulling the branch:
 ```bash
 npx convex codegen
 npm run typecheck
-npm test -- tests/withdrawal-policy.test.ts tests/crypto-withdrawal-policy.test.ts tests/withdrawal-beneficiary-crypto.test.ts tests/withdrawal-beneficiary-policy.test.ts
+npx vitest run tests/kyc-review-policy.test.ts tests/withdrawal-policy.test.ts tests/crypto-withdrawal-policy.test.ts tests/withdrawal-beneficiary-crypto.test.ts tests/withdrawal-beneficiary-policy.test.ts
+npm run build
 ```
