@@ -29,7 +29,7 @@ crons.interval(
   {
     minutes: 15,
   },
-  internal.investments.returns.run,
+  internal.investments.return_scheduler.run,
   {},
 );
 

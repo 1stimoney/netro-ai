@@ -25,6 +25,7 @@ import type * as http from "../http.js";
 import type * as investments_catalog from "../investments/catalog.js";
 import type * as investments_policy from "../investments/policy.js";
 import type * as investments_positions from "../investments/positions.js";
+import type * as investments_return_scheduler from "../investments/return_scheduler.js";
 import type * as investments_returns from "../investments/returns.js";
 import type * as investments_table from "../investments/table.js";
 import type * as kyc_admin from "../kyc/admin.js";
@@ -74,6 +75,7 @@ declare const fullApi: ApiFromModules<{
   "investments/catalog": typeof investments_catalog;
   "investments/policy": typeof investments_policy;
   "investments/positions": typeof investments_positions;
+  "investments/return_scheduler": typeof investments_return_scheduler;
   "investments/returns": typeof investments_returns;
   "investments/table": typeof investments_table;
   "kyc/admin": typeof kyc_admin;
