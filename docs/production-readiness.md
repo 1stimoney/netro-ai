@@ -6,9 +6,9 @@ Production preparation is isolated on `production-readiness`. Do not merge this 
 
 ## Current repository blockers
 
-The current application is still a development/simulation build:
+The production-readiness branch has removed the development-only authentication route and identity gates. Existing active accounts can now authenticate in production when the deployment is configured with `AUTH_REGISTRATION_MODE=login_only`.
 
-The production-readiness branch has removed the development-only route and identity gates. The current remaining blockers are:
+The remaining blockers are:
 
 1. Production authentication must be deployed with `AUTH_REGISTRATION_MODE=login_only` initially. This permits existing active accounts to sign in while blocking new registration until approved Terms of Service and Privacy Notice links and consent capture are implemented.
 2. USD wallet provisioning, deposits, investment accrual and withdrawals still use the `USD_TEST` asset and sandbox-only schema.
