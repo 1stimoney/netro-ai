@@ -569,7 +569,7 @@ export const create = mutation({
 
     if (parseAtomic(amountAtomic) < parseAtomic(minimumAmountAtomic)) {
       fail(
-        `The minimum withdrawal amount is ${formatAtomicAmount(
+        `The minimum withdrawal amount is $\${formatAtomicAmount(
           minimumAmountAtomic,
           WITHDRAWAL_POLICY.decimals,
         )}.`,
