@@ -2,6 +2,7 @@ import { query } from './_generated/server';
 import { v } from 'convex/values';
 
 import { getAdminIdentity, getInvestorIdentity } from './auth/identity';
+import { formatAtomicAmount } from './wallet/amounts';
 
 const investorCategory = v.union(
   v.literal('all'),
@@ -42,6 +43,7 @@ type ActivityItem = {
   status: string;
   amountAtomic: string | null;
   currency: string | null;
+  secondaryAmountLabel?: string | null;
   direction: 'credit' | 'debit' | 'neutral';
   reference: string | null;
   href: string | null;
@@ -231,6 +233,9 @@ export const list = query({
           status: event.toStatus,
           amountAtomic: request.amountAtomic,
           currency: 'USD',
+          secondaryAmountLabel: request.payoutAmountAtomic !== undefined && request.payoutDecimals !== undefined
+            ? `${formatAtomicAmount(request.payoutAmountAtomic, request.payoutDecimals)} ${request.cryptoAsset}`
+            : null,
           direction: 'neutral' as const,
           reference: request._id,
           href: '/withdrawals',
@@ -503,6 +508,9 @@ export const adminList = query({
         status: event.toStatus,
         amountAtomic: request.amountAtomic,
         currency: 'USD',
+        secondaryAmountLabel: request.payoutAmountAtomic !== undefined && request.payoutDecimals !== undefined
+          ? `${formatAtomicAmount(request.payoutAmountAtomic, request.payoutDecimals)} ${request.cryptoAsset}`
+          : null,
         direction: 'neutral' as const,
         reference: request._id,
         href: '/admin/withdrawals',

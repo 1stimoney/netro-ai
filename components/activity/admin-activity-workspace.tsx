@@ -64,9 +64,11 @@ function AdminActivityRow({ item }: { item: Item }) {
         <p className='mt-1 text-[11px] leading-relaxed text-muted'>{item.description}</p>
         {item.actor && <p className='mt-1 text-[10px] text-muted'>Action recorded by {item.actor}</p>}
         <p className='mt-1.5 text-[10px] text-muted'>{dateLabel(item.timestamp)}</p>
+        {item.reference && <p className='mt-1 max-w-full truncate text-[9px] text-muted'>Ref {item.reference}</p>}
       </div>
       <div className='flex items-center justify-between gap-3 sm:flex-col sm:items-end'>
         {amount !== null && <p className={`text-sm font-semibold tabular-nums ${item.direction === 'credit' ? 'text-emerald-700' : 'text-foreground'}`}>{amount}</p>}
+        {item.secondaryAmountLabel && <p className='text-[10px] font-medium text-muted'>{item.secondaryAmountLabel}</p>}
         <span className={`rounded-full px-2.5 py-1.5 text-[9px] font-semibold capitalize ${statusClass(item.status)}`}>{item.status.replaceAll('_', ' ')}</span>
         {item.href && <Link href={item.href} prefetch={false} className='text-[10px] font-semibold text-primary hover:text-primary-hover'>Open record</Link>}
       </div>

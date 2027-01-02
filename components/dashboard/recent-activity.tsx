@@ -108,6 +108,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
         </div>
         <p className='mt-1 text-[11px] leading-relaxed text-muted'>{item.description}</p>
         <p className='mt-1.5 text-[10px] text-muted'>{formatActivityDate(item.timestamp)}</p>
+        {item.reference && <p className='mt-1 max-w-full truncate text-[9px] text-muted'>Ref {item.reference}</p>}
       </div>
       <div className='flex shrink-0 flex-col items-end gap-2 text-right'>
         {amount !== null && (
@@ -115,6 +116,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
             {amount}
           </p>
         )}
+        {item.secondaryAmountLabel && <p className='text-[10px] font-medium text-muted'>{item.secondaryAmountLabel}</p>}
         <span className={`rounded-full px-2.5 py-1.5 text-[9px] font-semibold capitalize ${statusClass(item.status)}`}>
           {statusLabel(item.status)}
         </span>
