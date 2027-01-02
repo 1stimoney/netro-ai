@@ -10,6 +10,7 @@ const investorCategory = v.union(
   v.literal('investments'),
   v.literal('distributions'),
   v.literal('account'),
+  v.literal('financial'),
 );
 
 const adminCategory = v.union(
@@ -119,7 +120,10 @@ export const list = query({
     const user = identity.user;
     const limit = boundedLimit(args.limit);
     const include = (category: ActivityCategory) =>
-      args.category === 'all' || args.category === category;
+      args.category === 'all' ||
+      args.category === category ||
+      (args.category === 'financial' &&
+        ['deposits', 'withdrawals', 'investments', 'distributions'].includes(category));
 
     const [
       deposits,
@@ -195,7 +199,7 @@ export const list = query({
           : deposit.status === 'succeeded'
             ? 'Payment simulation succeeded; wallet credit is awaiting reconciliation.'
             : 'Simulated card deposit request.',
-        timestamp: deposit.createdAt,
+        timestamp: deposit.resolvedAt ?? deposit.createdAt,
         status: deposit.ledgerCredited ? 'completed' : deposit.status,
         amountAtomic: deposit.amountAtomic,
         currency: deposit.currency,
@@ -469,7 +473,7 @@ export const adminList = query({
         description: deposit.ledgerCredited
           ? 'Simulated card deposit credited.'
           : `Simulated card deposit · ${deposit.status}`,
-        timestamp: deposit.createdAt,
+        timestamp: deposit.resolvedAt ?? deposit.createdAt,
         status: deposit.ledgerCredited ? 'completed' : deposit.status,
         amountAtomic: deposit.amountAtomic,
         currency: deposit.currency,
@@ -504,7 +508,9 @@ export const adminList = query({
         actor: actor ? actor.email : null,
       };
     }));
-    items.push(...withdrawalItems.filter((item): item is NonNullable<typeof item> => item !== null));
+    for (const item of withdrawalItems) {
+      if (item) items.push(item);
+    }
 
     const positionItems = await Promise.all(positions.map(async (position) => {
       const user = await ctx.db.get(position.userId);
@@ -604,7 +610,9 @@ export const adminList = query({
         id: `kyc-event:${event._id}`,
         category: 'verification' as const,
         title: kycEventTitle(event.event, event.toStatus),
-        description: event.reasonCode ?? `Verification status: ${event.toStatus.replaceAll('_', ' ')}.`,
+        description: event.event === 'status_changed'
+          ? `Verification status changed to ${event.toStatus.replaceAll('_', ' ')}.`
+          : 'Identity verification record updated.',
         timestamp: event.createdAt,
         status: event.toStatus,
         amountAtomic: null,

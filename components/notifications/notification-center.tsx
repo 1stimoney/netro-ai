@@ -8,6 +8,7 @@ import { useMutation, useQuery } from 'convex/react';
 import {
   Bell,
   ArrowLeft,
+  ArrowUpRight,
   ShieldCheck,
   Sparkles,
   CheckCheck,
@@ -264,6 +265,9 @@ export default function NotificationCenter() {
       <p className='mt-3 text-sm text-muted'>
         Stay connected to your Netro AI account.
       </p>
+      <Link href='/activity' prefetch={false} className='mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary-hover'>
+        View financial and account activity <ArrowUpRight size={13} aria-hidden='true' />
+      </Link>
 
       {/* ==================================
           UNREAD COUNT AND BULK ACTION

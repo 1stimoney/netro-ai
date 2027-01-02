@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as activity from "../activity.js";
 import type * as auth_challenges from "../auth/challenges.js";
 import type * as auth_cleanup from "../auth/cleanup.js";
 import type * as auth_crypto from "../auth/crypto.js";
@@ -80,6 +81,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  activity: typeof activity;
   "auth/challenges": typeof auth_challenges;
   "auth/cleanup": typeof auth_cleanup;
   "auth/crypto": typeof auth_crypto;
