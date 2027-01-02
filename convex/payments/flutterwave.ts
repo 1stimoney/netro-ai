@@ -615,7 +615,13 @@ export const recordVerifiedPayment = internalMutation({
       if (
         deposit.status !== 'succeeded' ||
         !deposit.paymentVerified ||
+        args.currency !== 'USD' ||
+        args.paidAmountAtomic !== deposit.amountAtomic ||
+        deposit.paidAmountAtomic !== args.paidAmountAtomic ||
         deposit.providerTransactionId !== args.transactionId ||
+        deposit.flwRef !== (args.flwRef || undefined) ||
+        (args.providerCreatedAt !== undefined &&
+          deposit.providerCreatedAt !== args.providerCreatedAt) ||
         !ledger ||
         !bySource ||
         ledger._id !== bySource._id ||
