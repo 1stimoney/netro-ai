@@ -547,7 +547,7 @@ export default function AdminInvestmentsWorkspace() {
                   <tr key={record.id} className='border-t border-border'>
                     <td className='py-3 pr-3'>{record.investorEmail}</td>
                     <td className='py-3 pr-3'>{record.productName}</td>
-                    <td className='py-3 pr-3 font-semibold tabular-nums text-emerald-700'>+\u0024{formatWalletAmount(record.amountAtomic, 2)}</td>
+                    <td className='py-3 pr-3 font-semibold tabular-nums text-emerald-700'>+${formatWalletAmount(record.amountAtomic, 2)}</td>
                     <td className='py-3'>{formatDate(record.periodEndAt)}</td>
                   </tr>
                 ))}
