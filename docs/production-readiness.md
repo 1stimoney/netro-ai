@@ -61,7 +61,13 @@ Run each command separately in a trusted terminal and store each output directly
 openssl rand -hex 32
 ```
 
-Generate a new RSA signing key pair for production. Do not reuse a development key. The repository's existing `scripts/generate-auth-keys.mjs` is a local development helper; use the production key generator added in this branch after reviewing its output handling.
+Generate a new RSA signing key pair for production. Do not reuse a development key. From a trusted local checkout, run:
+
+```bash
+npm run auth:keys:production
+```
+
+The script prints three matching values: `AUTH_JWT_KEY_ID`, `AUTH_JWT_PRIVATE_KEY_B64` and `AUTH_JWKS_JSON`. Put the private key only in Vercel, put the public JWKS only in Convex, and set the same key ID in both environments. Treat the terminal output as secret material and do not paste it into chat, issues or commits. The older `scripts/generate-auth-keys.mjs` remains for local development only.
 
 ## Production release gates
 
