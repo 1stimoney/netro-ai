@@ -31,12 +31,6 @@ function reply(data: unknown, status = 200) {
 ======================================== */
 
 export async function POST(request: NextRequest) {
-  /* DEVELOPMENT RESTRICTION */
-
-  if (process.env.NODE_ENV !== 'development') {
-    return reply({ ok: false, reason: 'unavailable' }, 404);
-  }
-
   /* SAME-ORIGIN / CSRF PROTECTION */
 
   const expectedOrigin = process.env.AUTH_APP_ORIGIN;
