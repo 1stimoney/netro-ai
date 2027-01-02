@@ -6,6 +6,7 @@ import {
   normalizeCryptoTransactionHash,
   parseCryptoAmountAtomic,
   parseExchangeRateUsdAtomic,
+  validatePayoutConversion,
 } from '../convex/withdrawals/crypto_policy';
 
 describe('supported crypto withdrawal networks', () => {
@@ -79,6 +80,35 @@ describe('supported crypto withdrawal networks', () => {
     ).toThrow();
     expect(() => parseCryptoAmountAtomic('USDT', 'TRC20', '0')).toThrow();
     expect(() => parseExchangeRateUsdAtomic('0')).toThrow();
+  });
+
+  it('reconciles the recorded crypto payout and exchange rate to the USD request', () => {
+    expect(() =>
+      validatePayoutConversion(
+        '10000',
+        '100000000',
+        6,
+        '100000000',
+      ),
+    ).not.toThrow();
+
+    expect(() =>
+      validatePayoutConversion(
+        '10000',
+        '100000',
+        8,
+        '10000000000000',
+      ),
+    ).not.toThrow();
+
+    expect(() =>
+      validatePayoutConversion(
+        '10000',
+        '90000000',
+        6,
+        '100000000',
+      ),
+    ).toThrow('do not reconcile');
   });
 
   it('requires a 32-byte transaction hash', () => {
