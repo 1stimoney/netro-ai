@@ -12,6 +12,7 @@ import {
   isAllowedWithdrawalTransition,
   isMockWithdrawalEnabled,
   isTerminalWithdrawalStatus,
+  parseMinimumWithdrawalAmount,
   parseWithdrawalAmount,
   validateWithdrawalAmountAtomic,
   validateWithdrawalRequestKey,
@@ -43,6 +44,19 @@ describe('USD_TEST withdrawal amount policy', () => {
     expect(() => parseWithdrawalAmount('10000.01', '50')).toThrow(
       'Withdrawal amount exceeds the sandbox maximum.',
     );
+  });
+
+  it('validates administrator-configured minimum limits', () => {
+    expect(parseMinimumWithdrawalAmount('0.01')).toBe('1');
+    expect(parseMinimumWithdrawalAmount('250.50')).toBe('25050');
+
+    expect(() => parseMinimumWithdrawalAmount('0.00')).toThrow(
+      'The minimum withdrawal limit must be at least $0.01.',
+    );
+    expect(() => parseMinimumWithdrawalAmount('10000.01')).toThrow(
+      'The minimum withdrawal limit cannot exceed the $10,000.00 maximum.',
+    );
+    expect(() => parseMinimumWithdrawalAmount('1.001')).toThrow();
   });
 
   it('rejects amounts above the sandbox maximum', () => {
