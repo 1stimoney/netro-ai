@@ -16,7 +16,7 @@ import { postLedgerTransaction } from '../wallet/ledger';
 
 import {
   INVESTMENT_POLICY,
-  addReturnInterval,
+  getReturnDueAt,
   buildReturnPeriodKey,
   calculateReturnAmountAtomic,
 } from './policy';
@@ -173,7 +173,7 @@ export const processPosition = internalMutation({
       }
 
       lastReturnAt = periodEndAt;
-      nextReturnAt = addReturnInterval(periodEndAt, position.frequency);
+      nextReturnAt = getReturnDueAt(position.startedAt, position.frequency, returnCount + 1);
       processed += 1;
     }
 
