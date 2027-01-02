@@ -6,6 +6,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ChartNoAxesCombined,
+  BriefcaseBusiness,
   History,
 } from 'lucide-react';
 
@@ -31,6 +32,12 @@ const actions = [
     description: 'Explore plans',
     icon: ChartNoAxesCombined,
     href: '/invest',
+  },
+  {
+    label: 'Portfolio',
+    description: 'Track positions and returns',
+    icon: BriefcaseBusiness,
+    href: '/portfolio',
   },
   {
     label: 'History',
@@ -72,7 +79,7 @@ export default function QuickActions() {
         </p>
       </div>
 
-      <div className='grid grid-cols-2 gap-3 min-[480px]:grid-cols-4 xl:grid-cols-2'>
+      <div className='grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 xl:grid-cols-2'>
         {actions.map((action) => {
           const Icon = action.icon;
 

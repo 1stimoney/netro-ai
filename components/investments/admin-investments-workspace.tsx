@@ -344,7 +344,7 @@ export default function AdminInvestmentsWorkspace() {
   const { notify } = useLiquid();
   const catalogue = useQuery(api.investments.catalog.adminList, {});
   const overview = useQuery(api.investments.positions.adminOverview, {});
-  const seedSample = useMutation(api.investments.catalog.seedSample);
+  const seedSample = useMutation(api.investments.seed.seedSample);
 
   const [seeding, setSeeding] = useState(false);
 
