@@ -132,7 +132,7 @@ export function validateWithdrawalAmountAtomic(
   const amount = parseAtomic(amountAtomic);
 
   if (amount < BigInt(minimumAmountAtomic)) {
-    throw new Error('Withdrawal amount is below the sandbox minimum.');
+    throw new Error('Withdrawal amount is below the configured minimum.');
   }
 
   if (amount > BigInt(WITHDRAWAL_POLICY.maximumAmountAtomic)) {
