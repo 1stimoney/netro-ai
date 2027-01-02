@@ -123,7 +123,10 @@ function serializeDeposit(deposit: Doc<'flutterwaveDeposits'>) {
     paymentMethod: deposit.paymentMethod,
     currency: deposit.currency,
     amountAtomic: deposit.amountAtomic,
-    status: deposit.status,
+    status:
+      deposit.status === 'pending' && deposit.expiresAt <= Date.now()
+        ? ('expired' as const)
+        : deposit.status,
     paymentVerified: deposit.paymentVerified,
     ledgerCredited: deposit.ledgerCredited,
     providerTransactionId: deposit.providerTransactionId ?? null,
@@ -203,7 +206,11 @@ export const configuration = query({
       customerName: [user.firstName, user.lastName].filter(Boolean).join(' '),
       emailVerified,
       enabled,
-      disabledReason: enabled ? null : disabledReason(),
+      disabledReason: enabled
+        ? null
+        : !emailVerified
+          ? 'Verify your email address before creating a deposit.'
+          : disabledReason(),
       publicKey: isFlutterwaveSandboxEnabled()
         ? process.env.FLW_PUBLIC_KEY ?? null
         : null,
@@ -539,6 +546,12 @@ export const recordVerifiedPayment = internalMutation({
       fail('Flutterwave transaction ID is already linked to another deposit.');
     }
     if (
+      deposit.providerTransactionId !== undefined &&
+      deposit.providerTransactionId !== args.transactionId
+    ) {
+      fail('A different Flutterwave transaction is already linked to this deposit.');
+    }
+    if (
       !Number.isFinite(args.verifiedAt) ||
       args.verifiedAt <= 0 ||
       args.verifiedAt > Date.now()
@@ -584,10 +597,11 @@ export const recordVerifiedPayment = internalMutation({
     const mismatch =
       args.currency !== 'USD' ||
       args.paidAmountAtomic !== deposit.amountAtomic ||
-      (args.providerCreatedAt !== undefined &&
-        (!Number.isFinite(args.providerCreatedAt) ||
+      (args.providerCreatedAt !== undefined
+        ? !Number.isFinite(args.providerCreatedAt) ||
           args.providerCreatedAt < deposit.createdAt ||
-          args.providerCreatedAt > deposit.expiresAt));
+          args.providerCreatedAt > deposit.expiresAt
+        : args.verifiedAt > deposit.expiresAt);
 
     if (mismatch || deposit.status !== 'pending') {
       await ctx.db.patch(deposit._id, {
@@ -772,6 +786,19 @@ export const recordFailedPayment = internalMutation({
       .unique();
     if (byTransaction && byTransaction._id !== deposit._id) {
       fail('Flutterwave transaction ID is already linked to another deposit.');
+    }
+    if (
+      deposit.providerTransactionId !== undefined &&
+      deposit.providerTransactionId !== args.transactionId
+    ) {
+      fail('A different Flutterwave transaction is already linked to this deposit.');
+    }
+    if (
+      !Number.isFinite(args.verifiedAt) ||
+      args.verifiedAt <= 0 ||
+      args.verifiedAt > Date.now()
+    ) {
+      fail('Invalid Flutterwave verification timestamp.');
     }
 
     await ctx.db.patch(deposit._id, {
