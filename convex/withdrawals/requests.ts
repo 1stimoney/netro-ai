@@ -904,7 +904,7 @@ export const adminTransition = mutation({
 
     await notifyInvestor(ctx, {
       userId: request.userId,
-      eventKey: `withdrawal-status:${request._id}:${toStatus}`,
+      eventKey: `withdrawal-status:${request._id}:${now}`,
       title: `Withdrawal ${toStatus.replaceAll('_', ' ')}`,
       message: statusMessage[toStatus],
       createdAt: now,
