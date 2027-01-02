@@ -125,6 +125,25 @@ export function parseWithdrawalAmount(
   return amountAtomic;
 }
 
+/** Validate and normalize the administrator-controlled USD minimum. */
+export function parseMinimumWithdrawalAmount(amount: string): string {
+  const minimumAmountAtomic = parseDisplayAmount(
+    amount,
+    WITHDRAWAL_POLICY.decimals,
+  );
+  const minimum = parseAtomic(minimumAmountAtomic);
+
+  if (minimum < BigInt('1')) {
+    throw new Error('The minimum withdrawal limit must be at least $0.01.');
+  }
+
+  if (minimum > BigInt(WITHDRAWAL_POLICY.maximumAmountAtomic)) {
+    throw new Error('The minimum withdrawal limit cannot exceed the $10,000.00 maximum.');
+  }
+
+  return minimumAmountAtomic;
+}
+
 export function validateWithdrawalAmountAtomic(
   amountAtomic: string,
   minimumAmountAtomic: string = WITHDRAWAL_POLICY.minimumAmountAtomic,
