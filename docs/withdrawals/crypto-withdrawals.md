@@ -24,7 +24,7 @@ The minimum sandbox request is $1.00 and the maximum is $10,000.00. Each investo
 
 ## Admin workflow
 
-The protected KYC review workspace is available at `/admin/kyc`; the protected payout queue is available at `/admin/withdrawals`. Only active accounts with the `admin` or `super_admin` role can read or mutate either queue. The investor reaches `/withdrawals` from the Withdraw action inside the wallet; there is no separate bottom-navigation item.
+The protected KYC review workspace is available at `/admin/kyc`; the protected payout queue is available at `/admin/withdrawals`. Only active accounts with the `admin` or `super_admin` role can read or mutate either queue. KYC evidence is served through a same-origin, no-store endpoint that revalidates the administrator session for every image request. The investor reaches `/withdrawals` from the Withdraw action inside the wallet; there is no separate bottom-navigation item.
 
 Allowed transitions:
 
