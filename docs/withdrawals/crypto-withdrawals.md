@@ -24,7 +24,7 @@ The minimum sandbox request is $1.00 and the maximum is $10,000.00. Each investo
 
 ## Admin workflow
 
-The protected admin queue is available at `/admin/withdrawals`. Only active accounts with the `admin` or `super_admin` role can read or mutate the queue.
+The protected KYC review workspace is available at `/admin/kyc`; the protected payout queue is available at `/admin/withdrawals`. Only active accounts with the `admin` or `super_admin` role can read or mutate either queue. The investor reaches `/withdrawals` from the Withdraw action inside the wallet; there is no separate bottom-navigation item.
 
 Allowed transitions:
 
@@ -65,7 +65,7 @@ The request workflow retains the existing fail-closed sandbox gate:
 - `WITHDRAWAL_DEV_ENABLED=true`
 - `WITHDRAWAL_LIVE_ENABLED=false`
 
-KYC must also be enabled and the investor's latest application must be approved and current. Admin sign-in uses the existing email OTP flow; the admin email must be permitted by the current authentication email policy.
+KYC must also be enabled and the investor's latest application must be approved and current. An administrator reviews submitted applications in `/admin/kyc`; approval is blocked if the submitted profile snapshot, eligibility checks, or required document integrity checks no longer pass. Admin sign-in uses the existing email OTP flow; the admin email must be permitted by the current authentication email policy.
 
 ## Local verification
 
