@@ -11,6 +11,7 @@ import { v } from 'convex/values';
 import { internal } from '../_generated/api';
 
 import { readAccountGroup } from '../wallet/accounts';
+import { isUsdSandboxEnabled } from '../wallet/usd';
 import { parseAtomic } from '../wallet/amounts';
 import { postLedgerTransaction } from '../wallet/ledger';
 
@@ -29,6 +30,8 @@ export const listDue = internalQuery({
   args: {},
 
   handler: async (ctx) => {
+    if (!isUsdSandboxEnabled()) return [];
+
     const now = Date.now();
 
     const due = await ctx.db
@@ -56,6 +59,10 @@ export const processPosition = internalMutation({
   },
 
   handler: async (ctx, args) => {
+    if (!isUsdSandboxEnabled()) {
+      return { processed: 0, skipped: true as const };
+    }
+
     let position = await ctx.db.get(args.investmentId);
 
     if (!position || position.status !== 'active') {
