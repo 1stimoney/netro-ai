@@ -41,7 +41,6 @@ import type * as profile_photo_actions from "../profile/photo_actions.js";
 import type * as profile_photos from "../profile/photos.js";
 import type * as profile_table from "../profile/table.js";
 import type * as profile_validation from "../profile/validation.js";
-import type * as withdrawals_beneficiaries from "../withdrawals/beneficiaries.js";
 import type * as withdrawals_requests from "../withdrawals/requests.js";
 
 import type {
@@ -84,7 +83,6 @@ declare const fullApi: ApiFromModules<{
   "profile/photos": typeof profile_photos;
   "profile/table": typeof profile_table;
   "profile/validation": typeof profile_validation;
-  "withdrawals/beneficiaries": typeof withdrawals_beneficiaries;
   "withdrawals/requests": typeof withdrawals_requests;
 }>;
 
