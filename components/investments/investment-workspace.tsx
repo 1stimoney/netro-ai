@@ -1,0 +1,427 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+
+import { useMutation, useQuery } from 'convex/react';
+import { ConvexError } from 'convex/values';
+
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Cpu,
+  Layers3,
+  LockKeyhole,
+  Sparkles,
+  Wallet,
+} from 'lucide-react';
+
+import { api } from '@/convex/_generated/api';
+import type { Id } from '@/convex/_generated/dataModel';
+
+import { parseAtomic, parseDisplayAmount } from '@/convex/wallet/amounts';
+import { formatWalletAmount } from '@/lib/wallet/format';
+
+import {
+  LiquidButton,
+  LiquidSkeleton,
+} from '@/components/liquid/liquid-loading';
+
+import { useLiquid } from '@/components/liquid/liquid-provider';
+
+const cardClass =
+  'glass-card min-w-0 rounded-[24px] border border-border bg-white/90 p-5 sm:p-6';
+
+function formatDate(timestamp: number) {
+  return new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'UTC',
+  }).format(timestamp) + ' UTC';
+}
+
+function getErrorMessage(error: unknown) {
+  if (error instanceof ConvexError && typeof error.data === 'string') {
+    return error.data;
+  }
+
+  return error instanceof Error
+    ? error.message
+    : 'The investment request could not be completed.';
+}
+
+export default function InvestmentWorkspace() {
+  const { notify } = useLiquid();
+
+  const catalogue = useQuery(api.investments.catalog.publicList, {});
+  const portfolio = useQuery(api.investments.positions.current, {});
+  const wallet = useQuery(api.wallet.usd.current, {});
+  const kyc = useQuery(api.kyc.applications.current, {});
+
+  const createInvestment = useMutation(api.investments.positions.create);
+
+  const [selectedProductId, setSelectedProductId] =
+    useState<Id<'investmentProducts'> | null>(null);
+  const [amount, setAmount] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+
+  const selectedProduct =
+    catalogue?.products.find((product) => product.id === selectedProductId) ??
+    null;
+
+  const availableAtomic =
+    wallet?.status === 'ready' ? wallet.balances?.availableAtomic ?? '0' : '0';
+
+  const kycApproved =
+    kyc?.status === 'approved' && kyc.snapshotCurrent === true;
+
+  let amountAtomic: string | null = null;
+
+  try {
+    if (amount.trim()) {
+      amountAtomic = parseDisplayAmount(amount, 2);
+    }
+  } catch {
+    amountAtomic = null;
+  }
+
+  const amountValid =
+    selectedProduct !== null &&
+    amountAtomic !== null &&
+    parseAtomic(amountAtomic) >= parseAtomic(selectedProduct.minimumInvestmentAtomic) &&
+    parseAtomic(amountAtomic) <= parseAtomic(selectedProduct.maximumInvestmentAtomic) &&
+    parseAtomic(amountAtomic) <= parseAtomic(availableAtomic);
+
+  const walletReady =
+    wallet?.status === 'ready' &&
+    wallet.walletStatus === 'active' &&
+    wallet.asset?.status === 'enabled';
+
+  function selectProduct(productId: Id<'investmentProducts'>) {
+    const product = catalogue?.products.find((item) => item.id === productId);
+    if (!product) return;
+
+    setSelectedProductId(productId);
+    setAmount(formatWalletAmount(product.minimumInvestmentAtomic, 2));
+    setError('');
+  }
+
+  async function handleInvest() {
+    if (pending || !selectedProduct || !amountValid || !walletReady || !kycApproved) {
+      return;
+    }
+
+    setPending(true);
+    setError('');
+
+    try {
+      const result = await createInvestment({
+        requestKey: crypto.randomUUID().replaceAll('-', ''),
+        productId: selectedProduct.id,
+        amount,
+      });
+
+      setSelectedProductId(null);
+      setAmount('');
+
+      notify({
+        type: 'success',
+        title: result.duplicate ? 'Investment already recorded' : 'Investment created',
+        message: 'Your USD_TEST principal has been recorded and the return schedule is now active.',
+      });
+    } catch (investError) {
+      const message = getErrorMessage(investError);
+      setError(message);
+      notify({
+        type: 'error',
+        title: 'Investment unsuccessful',
+        message,
+        durationMs: 6500,
+      });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (
+    catalogue === undefined ||
+    portfolio === undefined ||
+    wallet === undefined ||
+    kyc === undefined
+  ) {
+    return (
+      <section className='mx-auto max-w-[1240px] space-y-5'>
+        <LiquidSkeleton className='h-14 w-80 max-w-full' />
+        <LiquidSkeleton className='h-44 rounded-[28px]' />
+        <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
+          {Array.from({ length: 3 }).map((_, index) => (
+            <LiquidSkeleton key={index} className='h-64 rounded-[24px]' />
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (catalogue === null || portfolio === null || wallet === null || kyc === null) {
+    return (
+      <section className={cardClass}>
+        <p className='text-sm font-semibold'>Investment workspace unavailable</p>
+        <p className='mt-2 text-xs leading-relaxed text-muted'>Sign in with an active investor account to view investment opportunities.</p>
+      </section>
+    );
+  }
+
+  return (
+    <section className='netro-reveal mx-auto w-full max-w-[1240px] space-y-7 pb-12'>
+      <header>
+        <Link
+          href='/dashboard'
+          prefetch={false}
+          className='inline-flex items-center gap-2 text-xs font-medium text-muted hover:text-primary'>
+          <ArrowLeft size={16} aria-hidden='true' />
+          Back to dashboard
+        </Link>
+
+        <div className='mt-6 flex size-14 items-center justify-center rounded-[20px] bg-primary-light text-primary'>
+          <Layers3 size={28} strokeWidth={1.6} aria-hidden='true' />
+        </div>
+        <p className='mt-5 text-xs font-medium text-primary'>Netro AI marketplace</p>
+        <h1 className='mt-2 text-[34px] font-semibold leading-tight tracking-[-0.055em] sm:text-[44px]'>Investment opportunities.</h1>
+        <p className='mt-3 max-w-2xl text-sm leading-relaxed text-muted'>
+          Explore administrator-published technology infrastructure themes and track your simulated investment positions.
+        </p>
+      </header>
+
+      <section className='rounded-[24px] border border-amber-200 bg-amber-50 p-4'>
+        <p className='text-xs font-semibold text-amber-950'>USD_TEST development simulation</p>
+        <p className='mt-1 text-[11px] leading-relaxed text-amber-900'>
+          No company shares, securities, GPUs or other real-world assets are purchased or held. These are simulated technology themes. Return rates are configured by the platform administrator, are not guaranteed and do not represent a promise of real-world performance.
+        </p>
+      </section>
+
+      <section className='grid gap-3 sm:grid-cols-3'>
+        <article className={cardClass}>
+          <p className='text-xs text-muted'>Available to invest</p>
+          <p className='mt-2 text-2xl font-semibold tabular-nums'>${formatWalletAmount(availableAtomic, 2)}</p>
+          <p className='mt-1 text-[10px] text-muted'>USD_TEST wallet balance</p>
+        </article>
+        <article className={cardClass}>
+          <p className='text-xs text-muted'>Active positions</p>
+          <p className='mt-2 text-2xl font-semibold tabular-nums'>{portfolio.positions.filter((position) => position.status === 'active').length}</p>
+          <p className='mt-1 text-[10px] text-muted'>Your current investments</p>
+        </article>
+        <article className={cardClass}>
+          <p className='text-xs text-muted'>Return credits</p>
+          <p className='mt-2 text-2xl font-semibold tabular-nums'>${formatWalletAmount(portfolio.positions.reduce((sum, position) => sum + BigInt(position.totalReturnsAtomic), BigInt(0)).toString(), 2)}</p>
+          <p className='mt-1 text-[10px] text-muted'>Recorded simulated returns</p>
+        </article>
+      </section>
+
+      {!walletReady && (
+        <section className={cardClass}>
+          <div className='flex items-start gap-3'>
+            <Wallet size={20} className='mt-0.5 text-primary' aria-hidden='true' />
+            <div className='min-w-0 flex-1'>
+              <h2 className='text-sm font-semibold'>Prepare your USD wallet</h2>
+              <p className='mt-1 text-xs leading-relaxed text-muted'>An active USD_TEST wallet is required before you can invest.</p>
+              <Link href='/wallet' className='mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary'>Open wallet <ArrowUpRight size={14}/></Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {!kycApproved && (
+        <section className={cardClass}>
+          <div className='flex items-start gap-3'>
+            <LockKeyhole size={20} className='mt-0.5 text-primary' aria-hidden='true' />
+            <div className='min-w-0 flex-1'>
+              <h2 className='text-sm font-semibold'>Identity approval required</h2>
+              <p className='mt-1 text-xs leading-relaxed text-muted'>Complete identity verification and wait for an administrator to approve the current profile before investing.</p>
+              <Link href='/profile/verification' className='mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary'>Open identity verification <ArrowUpRight size={14}/></Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className='space-y-4'>
+        <div className='flex flex-wrap items-end justify-between gap-3'>
+          <div>
+            <h2 className='text-xl font-semibold tracking-tight'>Available opportunities</h2>
+            <p className='mt-1 text-xs text-muted'>Only offerings published by an administrator appear here.</p>
+          </div>
+          <span className='text-[10px] text-muted'>{catalogue.products.length} available</span>
+        </div>
+
+        {catalogue.products.length === 0 ? (
+          <div className={cardClass}>
+            <Cpu className='size-9 text-muted' aria-hidden='true' />
+            <h3 className='mt-3 text-sm font-semibold'>No investments published yet</h3>
+            <p className='mt-1 max-w-lg text-xs leading-relaxed text-muted'>The investment catalogue is being prepared. Published opportunities will appear here when the administrator has configured their terms.</p>
+          </div>
+        ) : (
+          <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
+            {catalogue.products.map((product) => (
+              <article key={product.id} className={`${cardClass} flex flex-col`}>
+                <div className='flex items-center justify-between gap-2'>
+                  <span className='rounded-full bg-primary-light px-3 py-1.5 text-[10px] font-semibold capitalize text-primary'>{product.category.replaceAll('_', ' ')}</span>
+                  <span className='text-[10px] text-muted'>{product.brand}</span>
+                </div>
+                <h3 className='mt-4 text-base font-semibold leading-snug'>{product.name}</h3>
+                <p className='mt-2 flex-1 text-xs leading-relaxed text-muted'>{product.description}</p>
+
+                <div className='mt-5 grid grid-cols-2 gap-2'>
+                  <div className='rounded-xl bg-surface p-3'>
+                    <p className='text-[10px] text-muted'>Simulated return</p>
+                    <p className='mt-1 text-lg font-semibold tabular-nums'>{(product.returnRateBps / 100).toFixed(2)}%</p>
+                    <p className='text-[10px] capitalize text-muted'>per {product.frequency.replace('ly', '') === 'month' ? 'month' : product.frequency.replace('ly', '')}</p>
+                  </div>
+                  <div className='rounded-xl bg-surface p-3'>
+                    <p className='text-[10px] text-muted'>Minimum</p>
+                    <p className='mt-1 text-lg font-semibold tabular-nums'>${formatWalletAmount(product.minimumInvestmentAtomic, 2)}</p>
+                    <p className='text-[10px] text-muted'>USD_TEST</p>
+                  </div>
+                </div>
+
+                <p className='mt-3 text-[10px] leading-relaxed text-muted'>{product.disclosure}</p>
+
+                <button
+                  type='button'
+                  onClick={() => selectProduct(product.id)}
+                  disabled={!walletReady || !kycApproved}
+                  className='mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50'>
+                  <Sparkles size={15} aria-hidden='true' />
+                  Invest in this opportunity
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {selectedProduct && (
+        <section className={cardClass}>
+          <div className='flex flex-wrap items-start justify-between gap-3'>
+            <div>
+              <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-primary'>Investment request</p>
+              <h2 className='mt-1 text-lg font-semibold'>{selectedProduct.name}</h2>
+              <p className='mt-1 text-xs text-muted'>Return: {(selectedProduct.returnRateBps / 100).toFixed(2)}% per {selectedProduct.frequency.replace('ly', '') === 'month' ? 'month' : selectedProduct.frequency.replace('ly', '')}</p>
+            </div>
+            <button type='button' onClick={() => { setSelectedProductId(null); setAmount(''); setError(''); }} className='text-xs font-medium text-muted hover:text-foreground'>Close</button>
+          </div>
+
+          <label className='mt-5 block max-w-md'>
+            <span className='mb-2 block text-xs font-medium'>Investment amount (USD)</span>
+            <div className='flex items-center rounded-xl border border-border bg-white px-3 focus-within:border-primary'>
+              <span className='text-sm text-muted'>$</span>
+              <input
+                type='text'
+                inputMode='decimal'
+                autoComplete='off'
+                maxLength={11}
+                value={amount}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  if (!/^\d{0,8}(?:\.\d{0,2})?$/.test(next)) return;
+                  if (next && !next.endsWith('.')) {
+                    try {
+                      const nextAtomic = parseDisplayAmount(next, 2);
+                      if (parseAtomic(nextAtomic) > parseAtomic(availableAtomic)) {
+                        setError('Investment amount cannot exceed your available balance.');
+                        return;
+                      }
+                      if (parseAtomic(nextAtomic) > parseAtomic(selectedProduct.maximumInvestmentAtomic)) {
+                        setError('Investment amount exceeds this product maximum.');
+                        return;
+                      }
+                    } catch {
+                      return;
+                    }
+                  }
+                  setAmount(next);
+                  setError('');
+                }}
+                className='h-12 min-w-0 flex-1 bg-transparent px-2 text-sm outline-none'
+                placeholder='0.00'
+              />
+            </div>
+            <p className='mt-2 text-[10px] leading-relaxed text-muted'>
+              Minimum ${formatWalletAmount(selectedProduct.minimumInvestmentAtomic, 2)} · Maximum ${formatWalletAmount(selectedProduct.maximumInvestmentAtomic, 2)} · Available ${formatWalletAmount(availableAtomic, 2)}
+            </p>
+          </label>
+
+          {error && <p role='alert' className='mt-3 max-w-md rounded-xl bg-red-50 p-3 text-xs text-red-700'>{error}</p>}
+
+          <div className='mt-5 flex flex-wrap items-center gap-3'>
+            <LiquidButton
+              onClick={() => void handleInvest()}
+              loading={pending}
+              loadingLabel='Creating investment...'
+              disabled={!amountValid || pending || !walletReady || !kycApproved}>
+              Confirm investment
+            </LiquidButton>
+            <p className='text-[10px] text-muted'>Principal is deducted from available USD_TEST balance.</p>
+          </div>
+        </section>
+      )}
+
+      <section className='space-y-4'>
+        <div>
+          <h2 className='text-xl font-semibold tracking-tight'>Your investments</h2>
+          <p className='mt-1 text-xs text-muted'>Principal, agreed return terms and the next scheduled credit.</p>
+        </div>
+
+        {portfolio.positions.length === 0 ? (
+          <div className={cardClass}>
+            <p className='text-sm font-semibold'>No investment positions yet</p>
+            <p className='mt-1 text-xs text-muted'>When you invest in an active opportunity, your position and return schedule will appear here.</p>
+          </div>
+        ) : (
+          <div className='space-y-3'>
+            {portfolio.positions.map((position) => (
+              <article key={position.id} className={cardClass}>
+                <div className='flex flex-wrap items-start justify-between gap-3'>
+                  <div className='min-w-0'>
+                    <p className='text-[10px] font-semibold uppercase tracking-[0.1em] text-primary'>{position.brand} · {position.category.replaceAll('_', ' ')}</p>
+                    <h3 className='mt-1 text-sm font-semibold'>{position.name}</h3>
+                    <p className='mt-1 text-[10px] text-muted'>Started {formatDate(position.startedAt)}</p>
+                  </div>
+                  <span className={`rounded-full px-3 py-1.5 text-[10px] font-semibold ${position.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-surface text-muted'}`}>{position.status}</span>
+                </div>
+                <div className='mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4'>
+                  <div><p className='text-[10px] text-muted'>Principal</p><p className='mt-1 text-sm font-semibold tabular-nums'>${formatWalletAmount(position.principalAtomic, 2)}</p></div>
+                  <div><p className='text-[10px] text-muted'>Return rate</p><p className='mt-1 text-sm font-semibold'>{(position.returnRateBps / 100).toFixed(2)}% / {position.frequency}</p></div>
+                  <div><p className='text-[10px] text-muted'>Returns credited</p><p className='mt-1 text-sm font-semibold tabular-nums'>${formatWalletAmount(position.totalReturnsAtomic, 2)}</p></div>
+                  <div><p className='text-[10px] text-muted'>Next return check</p><p className='mt-1 text-xs font-semibold'>{formatDate(position.nextReturnAt)}</p></div>
+                </div>
+                <p className='mt-3 text-[10px] text-muted'>{position.returnCount} return period{position.returnCount === 1 ? '' : 's'} recorded. Terms are fixed for this position.</p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className={cardClass}>
+        <h2 className='text-sm font-semibold'>Return history</h2>
+        {portfolio.returns.length === 0 ? (
+          <p className='mt-2 text-xs text-muted'>No scheduled return credits have been recorded yet.</p>
+        ) : (
+          <div className='mt-3 divide-y divide-border'>
+            {portfolio.returns.slice(0, 20).map((record) => {
+              const position = portfolio.positions.find((item) => item.id === record.investmentId);
+              return (
+                <div key={record.id} className='flex flex-wrap items-center justify-between gap-3 py-3'>
+                  <div>
+                    <p className='text-xs font-medium'>{position?.name ?? 'Investment return'}</p>
+                    <p className='mt-1 text-[10px] text-muted'>{formatDate(record.periodEndAt)} · {record.frequency}</p>
+                  </div>
+                  <p className='text-sm font-semibold tabular-nums text-emerald-700'>+${formatWalletAmount(record.returnAmountAtomic, 2)}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </section>
+  );
+}
