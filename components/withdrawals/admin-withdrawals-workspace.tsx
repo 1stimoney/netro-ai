@@ -278,6 +278,25 @@ function AdminWithdrawalCard({
           </p>
         </div>
       )}
+      {request.payoutAmountAtomic &&
+        request.payoutDecimals !== null &&
+        request.exchangeRateUsdAtomic &&
+        request.exchangeRateDecimals !== null && (
+          <div className='mt-3 grid gap-3 sm:grid-cols-2'>
+            <div>
+              <p className='text-[11px] font-medium text-muted'>Crypto paid</p>
+              <p className='mt-1 text-sm font-semibold tabular-nums'>
+                {formatWalletAmount(request.payoutAmountAtomic, request.payoutDecimals)} {request.cryptoAsset}
+              </p>
+            </div>
+            <div>
+              <p className='text-[11px] font-medium text-muted'>Recorded USD rate</p>
+              <p className='mt-1 text-sm font-semibold tabular-nums'>
+                ${formatWalletAmount(request.exchangeRateUsdAtomic, request.exchangeRateDecimals)} / {request.cryptoAsset}
+              </p>
+            </div>
+          </div>
+        )}
 
       {request.adminReason && (
         <p className='mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900'>
@@ -355,13 +374,13 @@ function AdminWithdrawalCard({
 
           <div className='border-t border-border pt-3'>
             <label className='mb-2 block text-[11px] font-medium'>
-              Failure reason (only if no transfer occurred)
+              Reason for failure or returning to review
             </label>
             <textarea
               rows={2}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              placeholder='Explain why no crypto was transferred...'
+              placeholder='Explain the failure or why the payout needs further review...'
               className='w-full rounded-xl border border-border px-3 py-2 text-xs outline-none focus:border-primary'
             />
             <label className='mt-2 flex items-start gap-2 text-[11px] leading-relaxed'>
