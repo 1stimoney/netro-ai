@@ -109,7 +109,7 @@ export const processPosition = internalMutation({
       const posting = await postLedgerTransaction(ctx, {
         assetId: position.assetId,
         idempotencyKey: `investment-principal-return:${position._id}`,
-        sourceKey: `investment-principal-return:${position._id}`,
+        sourceKey: `investment-principal-repayment:${position._id}`,
         entries: [
           { accountId: payable._id, side: 'debit', amountAtomic: position.principalAtomic },
           { accountId: available._id, side: 'credit', amountAtomic: position.principalAtomic },
