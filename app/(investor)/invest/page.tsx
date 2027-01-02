@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 
 import { requireInvestorSession } from '@/lib/auth/guards';
 
-import WorkspacePlaceholder from '@/components/dashboard/workspace-placeholder';
+import InvestmentWorkspace from '@/components/investments/investment-workspace';
 
 export const metadata: Metadata = {
   title: 'Investments',
+  description: 'Explore Netro AI simulated investment opportunities and track your positions.',
   robots: {
     index: false,
     follow: false,
@@ -15,5 +16,5 @@ export const metadata: Metadata = {
 export default async function InvestPage() {
   await requireInvestorSession();
 
-  return <WorkspacePlaceholder section='invest' />;
+  return <InvestmentWorkspace />;
 }
