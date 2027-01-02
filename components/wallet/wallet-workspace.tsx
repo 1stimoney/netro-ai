@@ -6,9 +6,13 @@ import Link from 'next/link';
 import { useMutation, useQuery } from 'convex/react';
 
 import { ConvexError } from 'convex/values';
+import type { FunctionReturnType } from 'convex/server';
 
 import {
   Wallet,
+  Activity,
+  ChartNoAxesCombined,
+  TrendingUp,
   DollarSign,
   ShieldCheck,
   ArrowRight,
@@ -36,6 +40,59 @@ import { useLiquid } from '@/components/liquid/liquid-provider';
 import { useConfirm } from '@/components/liquid/liquid-confirm';
 
 import WalletBalanceCard from './wallet-balance-card';
+
+type WalletActivityResponse = NonNullable<FunctionReturnType<typeof api.activity.list>>;
+type WalletActivityItem = WalletActivityResponse['items'][number];
+
+function formatActivityDate(timestamp: number) {
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  }).format(timestamp) + ' UTC';
+}
+
+function WalletActivityPreview({ response }: { response: WalletActivityResponse | null | undefined }) {
+  if (response === undefined) {
+    return <div className='mt-4 space-y-3'><LiquidSkeleton className='h-14' /><LiquidSkeleton className='h-14' /></div>;
+  }
+  if (response === null) {
+    return <p className='mt-4 text-xs text-muted'>Wallet activity is unavailable.</p>;
+  }
+
+  const records = response.items.slice(0, 5);
+  if (records.length === 0) {
+    return (
+      <div className='mt-4 rounded-2xl bg-surface p-4'>
+        <Activity size={22} className='text-muted' aria-hidden='true' />
+        <p className='mt-3 text-xs font-semibold'>No wallet activity yet</p>
+        <p className='mt-1 text-[11px] leading-relaxed text-muted'>Deposits, withdrawals, investments and returns will appear here.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className='mt-3 divide-y divide-border/70'>
+      {records.map((item: WalletActivityItem) => {
+        const amount = item.amountAtomic === null ? null : `${item.direction === 'credit' ? '+' : item.direction === 'debit' ? '−' : ''}${formatWalletAmount(item.amountAtomic, 2)}`;
+        return (
+          <div key={item.id} className='flex items-center gap-3 py-3'>
+            <div className='flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary'>
+              {item.category === 'deposits' ? <ArrowRight size={17} aria-hidden='true' /> : item.category === 'withdrawals' ? <ArrowUpRight size={17} aria-hidden='true' /> : item.category === 'investments' ? <ChartNoAxesCombined size={17} aria-hidden='true' /> : <TrendingUp size={17} aria-hidden='true' />}
+            </div>
+            <div className='min-w-0 flex-1'>
+              <p className='truncate text-xs font-semibold'>{item.title}</p>
+              <p className='mt-1 text-[10px] text-muted'>{formatActivityDate(item.timestamp)}</p>
+            </div>
+            {amount !== null && <p className='shrink-0 text-xs font-semibold tabular-nums'>{amount}</p>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 const cardClassName =
   'glass-card min-w-0 rounded-[26px] border border-border bg-white/90 p-5 sm:p-7';
@@ -296,6 +353,7 @@ export default function WalletWorkspace() {
   const confirm = useConfirm();
 
   const data = useQuery(api.wallet.usd.current, {});
+  const activity = useQuery(api.activity.list, { category: 'financial', limit: 20 });
 
   const prepare = useMutation(api.wallet.usd.prepare);
 
@@ -457,14 +515,13 @@ export default function WalletWorkspace() {
           <WalletStatusCard data={data} />
 
           <section className={cardClassName}>
-            <h2 className='text-lg font-semibold'>Wallet activity</h2>
-
-            <LiquidEmpty
-              type='activity'
-              size='compact'
-              title='Transaction history'
-              description='Detailed payment history will become available after the deposit integration.'
-            />
+            <div className='flex items-center justify-between gap-3'>
+              <h2 className='text-lg font-semibold'>Wallet activity</h2>
+              <Link href='/activity' prefetch={false} className='inline-flex items-center gap-1 text-[10px] font-semibold text-primary hover:text-primary-hover'>
+                View all <ArrowUpRight size={13} aria-hidden='true' />
+              </Link>
+            </div>
+            <WalletActivityPreview response={activity} />
           </section>
         </div>
       </div>

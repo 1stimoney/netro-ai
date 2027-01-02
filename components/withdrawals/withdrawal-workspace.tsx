@@ -403,6 +403,9 @@ export default function WithdrawalWorkspace() {
         <p className='mt-3 max-w-xl text-sm leading-relaxed text-muted'>
           Request payment to a USDT TRC20 or Bitcoin wallet. Every request is reviewed and processed by the Netro AI admin team.
         </p>
+        <Link href='/activity' prefetch={false} className='mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary-hover'>
+          View complete activity history <ArrowUpRight size={13} aria-hidden='true' />
+        </Link>
       </header>
 
       <div className='grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start'>

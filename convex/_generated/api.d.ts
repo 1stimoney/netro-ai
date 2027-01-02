@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as activity from "../activity.js";
 import type * as auth_challenges from "../auth/challenges.js";
 import type * as auth_cleanup from "../auth/cleanup.js";
 import type * as auth_crypto from "../auth/crypto.js";
@@ -50,6 +51,27 @@ import type * as profile_photo_actions from "../profile/photo_actions.js";
 import type * as profile_photos from "../profile/photos.js";
 import type * as profile_table from "../profile/table.js";
 import type * as profile_validation from "../profile/validation.js";
+import type * as payments_checkout from "../payments/checkout.js";
+import type * as payments_credit from "../payments/credit.js";
+import type * as payments_deposits from "../payments/deposits.js";
+import type * as payments_diagnostics from "../payments/diagnostics.js";
+import type * as payments_flutterwave from "../payments/flutterwave.js";
+import type * as payments_flutterwave_table from "../payments/flutterwave_table.js";
+import type * as payments_mock from "../payments/mock.js";
+import type * as payments_settlement from "../payments/settlement.js";
+import type * as payments_settlement_eligibility from "../payments/settlement_eligibility.js";
+import type * as payments_settlement_table from "../payments/settlement_table.js";
+import type * as payments_table from "../payments/table.js";
+import type * as payments_verification from "../payments/verification.js";
+import type * as wallet_accounts from "../wallet/accounts.js";
+import type * as wallet_amounts from "../wallet/amounts.js";
+import type * as wallet_assets from "../wallet/assets.js";
+import type * as wallet_fiat from "../wallet/fiat.js";
+import type * as wallet_ledger from "../wallet/ledger.js";
+import type * as wallet_ledger_table from "../wallet/ledger_table.js";
+import type * as wallet_provisioning from "../wallet/provisioning.js";
+import type * as wallet_table from "../wallet/table.js";
+import type * as wallet_usd from "../wallet/usd.js";
 import type * as withdrawals_requests from "../withdrawals/requests.js";
 
 import type {
@@ -59,6 +81,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  activity: typeof activity;
   "auth/challenges": typeof auth_challenges;
   "auth/cleanup": typeof auth_cleanup;
   "auth/crypto": typeof auth_crypto;
@@ -101,6 +124,27 @@ declare const fullApi: ApiFromModules<{
   "profile/photos": typeof profile_photos;
   "profile/table": typeof profile_table;
   "profile/validation": typeof profile_validation;
+  "payments/checkout": typeof payments_checkout;
+  "payments/credit": typeof payments_credit;
+  "payments/deposits": typeof payments_deposits;
+  "payments/diagnostics": typeof payments_diagnostics;
+  "payments/flutterwave": typeof payments_flutterwave;
+  "payments/flutterwave_table": typeof payments_flutterwave_table;
+  "payments/mock": typeof payments_mock;
+  "payments/settlement": typeof payments_settlement;
+  "payments/settlement_eligibility": typeof payments_settlement_eligibility;
+  "payments/settlement_table": typeof payments_settlement_table;
+  "payments/table": typeof payments_table;
+  "payments/verification": typeof payments_verification;
+  "wallet/accounts": typeof wallet_accounts;
+  "wallet/amounts": typeof wallet_amounts;
+  "wallet/assets": typeof wallet_assets;
+  "wallet/fiat": typeof wallet_fiat;
+  "wallet/ledger": typeof wallet_ledger;
+  "wallet/ledger_table": typeof wallet_ledger_table;
+  "wallet/provisioning": typeof wallet_provisioning;
+  "wallet/table": typeof wallet_table;
+  "wallet/usd": typeof wallet_usd;
   "withdrawals/requests": typeof withdrawals_requests;
 }>;
 

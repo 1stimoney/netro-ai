@@ -233,4 +233,78 @@ http.route({
   }),
 });
 
+function safeEqual(left: string, right: string) {
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index++) {
+    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+/* ========================================
+   FLUTTERWAVE PAYMENT WEBHOOK
+======================================== */
+
+http.route({
+  path: '/flutterwave/webhook',
+  method: 'POST',
+  handler: httpAction(async (ctx, request): Promise<Response> => {
+    const expected = process.env.FLW_SECRET_HASH;
+    const supplied = request.headers.get('verif-hash');
+
+    if (!expected || !supplied || !safeEqual(expected, supplied)) {
+      return json({ ok: false, reason: 'unauthorized' }, 401);
+    }
+
+    let input: unknown;
+    try {
+      input = await request.json();
+    } catch {
+      return json({ ok: false, reason: 'invalid_json' }, 400);
+    }
+
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      return json({ ok: false, reason: 'invalid_payload' }, 400);
+    }
+
+    const body = input as Record<string, unknown>;
+    if (body.event !== 'charge.completed') {
+      return json({ ok: true, ignored: true });
+    }
+
+    const data = body.data;
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      return json({ ok: true, ignored: true });
+    }
+
+    const transaction = data as Record<string, unknown>;
+    const transactionId = String(transaction.id ?? '');
+    const txRef = transaction.tx_ref;
+
+    if (
+      !/^[0-9]{1,24}$/.test(transactionId) ||
+      typeof txRef !== 'string' ||
+      !/^netro_[A-Za-z0-9]+_[a-f0-9]{32}$/.test(txRef)
+    ) {
+      return json({ ok: true, ignored: true });
+    }
+
+    try {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.payments.flutterwave.processTransaction,
+        {
+          transactionId,
+          txRef,
+          source: 'webhook',
+        },
+      );
+      return json({ ok: true, accepted: true });
+    } catch {
+      return json({ ok: false, reason: 'queue_failed' }, 503);
+    }
+  }),
+});
+
 export default http;

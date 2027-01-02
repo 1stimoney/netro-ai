@@ -23,7 +23,7 @@ export const run = internalAction({
           { investmentId },
         );
 
-        if (!result.skipped && result.processed > 0) {
+        if (!result.skipped && (result.processed > 0 || result.completed)) {
           positionsProcessed += 1;
           periodsProcessed += result.processed;
         }

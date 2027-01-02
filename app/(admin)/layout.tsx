@@ -28,6 +28,11 @@ export default async function AdminLayout({
               Identity verification
             </Link>
             <Link
+              href='/admin/deposits'
+              className='rounded-full px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-surface'>
+              Deposits
+            </Link>
+            <Link
               href='/admin/withdrawals'
               className='rounded-full px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-surface'>
               Withdrawals
@@ -36,6 +41,11 @@ export default async function AdminLayout({
               href='/admin/investments'
               className='rounded-full px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-surface'>
               Investments
+            </Link>
+            <Link
+              href='/admin/activity'
+              className='rounded-full px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-surface'>
+              Activity
             </Link>
           </nav>
           <AdminTopbar />

@@ -134,7 +134,7 @@ export default function PortfolioWorkspace() {
       <section className='rounded-[24px] border border-amber-200 bg-amber-50 p-4'>
         <p className='text-xs font-semibold text-amber-950'>USD_TEST development simulation</p>
         <p className='mt-1 text-[11px] leading-relaxed text-amber-900'>
-          This portfolio reports simulated positions and return credits only. It does not represent ownership of company shares or real-world assets. Return rates are administrator-configured and are not guaranteed.
+          This portfolio reports simulated positions and return credits only. It does not represent ownership of company shares or real-world assets. At maturity, the final scheduled return and original principal are credited to your USD_TEST wallet.
         </p>
       </section>
 
@@ -215,9 +215,14 @@ export default function PortfolioWorkspace() {
                 </div>
 
                 <div className='mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-[10px] text-muted'>
-                  <span>{position.returnCount} return period{position.returnCount === 1 ? '' : 's'} credited</span>
-                  <span>Terms fixed when position opened</span>
+                  <span>{position.returnCount} of {position.returnPeriods} return periods credited</span>
+                  <span>Maturity: {formatDate(position.maturityAt)}</span>
                 </div>
+                {position.principalReturnedAt !== null && (
+                  <p className='mt-2 text-[11px] font-medium text-emerald-700'>
+                    Original principal of ${formatWalletAmount(position.principalAtomic, 2)} returned to your wallet on {formatDate(position.principalReturnedAt)}.
+                  </p>
+                )}
               </article>
             ))}
           </div>
@@ -230,9 +235,12 @@ export default function PortfolioWorkspace() {
             <h2 className='text-xl font-semibold tracking-tight'>Return history</h2>
             <p className='mt-1 text-xs text-muted'>Each scheduled credit recorded against your positions.</p>
           </div>
-          <div className='flex items-center gap-1.5 text-[10px] text-muted'>
-            <Clock3 size={13} aria-hidden='true' />
-            {portfolio.returns.length} recorded
+          <div className='flex items-center gap-3'>
+            <Link href='/activity' prefetch={false} className='text-[10px] font-semibold text-primary hover:text-primary-hover'>Full activity</Link>
+            <div className='flex items-center gap-1.5 text-[10px] text-muted'>
+              <Clock3 size={13} aria-hidden='true' />
+              {portfolio.returns.length} recorded
+            </div>
           </div>
         </div>
 

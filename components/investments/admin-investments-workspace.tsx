@@ -31,7 +31,7 @@ import { useLiquid } from '@/components/liquid/liquid-provider';
 
 type Category = 'gpu_compute' | 'ai_infrastructure' | 'semiconductors';
 type Frequency = 'daily' | 'weekly' | 'monthly';
-type ProductStatus = 'draft' | 'active' | 'paused' | 'archived';
+type ProductStatus = 'draft' | 'active' | 'paused' | 'closed' | 'archived';
 
 type ProductFormValues = {
   name: string;
@@ -43,6 +43,8 @@ type ProductFormValues = {
   maximumInvestment: string;
   returnRatePercent: string;
   frequency: Frequency;
+  returnPeriods: string;
+  offeringClosesOn: string;
   status: ProductStatus;
 };
 
@@ -68,6 +70,7 @@ const statusOptions: { value: ProductStatus; label: string }[] = [
   { value: 'draft', label: 'Draft' },
   { value: 'active', label: 'Active — available to investors' },
   { value: 'paused', label: 'Paused — new investments blocked' },
+  { value: 'closed', label: 'Closed — no new investments' },
   { value: 'archived', label: 'Archived' },
 ];
 
@@ -79,6 +82,22 @@ function getErrorMessage(error: unknown) {
   return error instanceof Error
     ? error.message
     : 'The investment product could not be saved.';
+}
+
+function dateInputValue(timestamp?: number) {
+  return timestamp === undefined ? '' : new Date(timestamp).toISOString().slice(0, 10);
+}
+
+function utcEndOfDay(value: string): number | undefined {
+  if (!value) return undefined;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) throw new Error('Enter a valid UTC closing date.');
+  const [, year, month, day] = match;
+  const endOfDay = Date.UTC(Number(year), Number(month) - 1, Number(day) + 1) - 1;
+  if (new Date(endOfDay).toISOString().slice(0, 10) !== value) {
+    throw new Error('Enter a valid UTC closing date.');
+  }
+  return endOfDay;
 }
 
 function getInitialValues(product?: Doc<'investmentProducts'>): ProductFormValues {
@@ -93,6 +112,8 @@ function getInitialValues(product?: Doc<'investmentProducts'>): ProductFormValue
       maximumInvestment: '10000.00',
       returnRatePercent: '',
       frequency: 'monthly',
+      returnPeriods: '12',
+      offeringClosesOn: '',
       status: 'draft',
     };
   }
@@ -110,6 +131,8 @@ function getInitialValues(product?: Doc<'investmentProducts'>): ProductFormValue
         ? (product.returnRateBps / 100).toFixed(2)
         : '',
     frequency: product.frequency,
+    returnPeriods: String(product.returnPeriods ?? 12),
+    offeringClosesOn: dateInputValue(product.offeringClosesAt),
     status: product.status,
   };
 }
@@ -137,6 +160,8 @@ function InvestmentProductForm({
     product?.updatedAt,
     product?.returnRateBps,
     product?.frequency,
+    product?.returnPeriods,
+    product?.offeringClosesAt,
     product?.status,
   ]);
 
@@ -156,13 +181,20 @@ function InvestmentProductForm({
     setError('');
 
     try {
+      const { returnPeriods, offeringClosesOn, ...productValues } = values;
+      const payload = {
+        ...productValues,
+        returnPeriods: Number(returnPeriods),
+        offeringClosesAt: utcEndOfDay(offeringClosesOn) ?? null,
+      };
+
       if (product) {
         await updateProduct({
           productId: product._id,
-          ...values,
+          ...payload,
         });
       } else {
-        await createProduct(values);
+        await createProduct(payload);
         setValues(getInitialValues());
       }
 
@@ -298,6 +330,33 @@ function InvestmentProductForm({
         </label>
       </div>
 
+      <div className='grid gap-3 sm:grid-cols-2'>
+        <label>
+          <span className='mb-1.5 block text-xs font-medium'>Return duration (periods)</span>
+          <input
+            required
+            type='number'
+            min={1}
+            max={365}
+            step={1}
+            value={values.returnPeriods}
+            onChange={(event) => change('returnPeriods', event.target.value)}
+            className='h-11 w-full rounded-xl border border-border bg-white px-3 text-xs outline-none focus:border-primary'
+          />
+          <span className='mt-1 block text-[10px] leading-relaxed text-muted'>Number of scheduled return credits. For example, 12 monthly periods means 12 months.</span>
+        </label>
+        <label>
+          <span className='mb-1.5 block text-xs font-medium'>Last investment date (UTC)</span>
+          <input
+            type='date'
+            value={values.offeringClosesOn}
+            onChange={(event) => change('offeringClosesOn', event.target.value)}
+            className='h-11 w-full rounded-xl border border-border bg-white px-3 text-xs outline-none focus:border-primary'
+          />
+          <span className='mt-1 block text-[10px] leading-relaxed text-muted'>The offering stops accepting new positions at the end of this date. Leave blank for no scheduled close.</span>
+        </label>
+      </div>
+
       <label className='block'>
         <span className='mb-1.5 block text-xs font-medium'>Risk and product disclosure</span>
         <textarea
@@ -312,7 +371,7 @@ function InvestmentProductForm({
       </label>
 
       <div className='rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900'>
-        The rate is a simulated gross return per selected period, not an annual rate or guaranteed yield. Existing positions keep the rate and frequency accepted when they were opened.
+        The rate is a simulated gross return per selected period, not an annual rate or guaranteed yield. Existing positions keep the rate, frequency and return duration accepted when they were opened.
       </div>
 
       {error && (
@@ -413,7 +472,7 @@ export default function AdminInvestmentsWorkspace() {
       <section className='rounded-[24px] border border-amber-200 bg-amber-50 p-4'>
         <p className='text-xs font-semibold text-amber-950'>Development investment simulator</p>
         <p className='mt-1 text-[11px] leading-relaxed text-amber-900'>
-          Positions and periodic returns use USD_TEST only. No securities, company shares, GPUs or other real-world assets are purchased or held by this workflow. Named companies are technology themes, not claims of partnership or ownership. Do not activate an offering for real customers without verified underlying rights, disclosures, legal review and funded return obligations.
+          Positions and periodic returns use USD_TEST only. No securities, company shares, GPUs or other real-world assets are purchased or held by this workflow. Named companies are technology themes, not claims of partnership or ownership. At maturity, the final scheduled return and 100% of the original principal are credited to the investor wallet. Do not activate an offering for real customers without verified underlying rights, disclosures, legal review and funded return obligations.
         </p>
       </section>
 
@@ -469,9 +528,12 @@ export default function AdminInvestmentsWorkspace() {
                     <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-primary'>{product.brand} · {product.category.replaceAll('_', ' ')}</p>
                     <h3 className='mt-1 text-base font-semibold'>{product.name}</h3>
                     <p className='mt-1 text-xs leading-relaxed text-muted'>{product.description}</p>
+                    <p className='mt-2 text-[10px] text-muted'>
+                      {product.returnPeriods ?? 12} {product.frequency} return periods · {product.offeringClosesAt === undefined ? 'No scheduled offering close' : `Accepting positions until ${formatDate(product.offeringClosesAt)}`}
+                    </p>
                   </div>
-                  <span className={`rounded-full px-3 py-1.5 text-[10px] font-semibold ${product.status === 'active' ? 'bg-emerald-50 text-emerald-700' : product.status === 'paused' ? 'bg-amber-50 text-amber-800' : 'bg-surface text-muted'}`}>
-                    {product.status}
+                  <span className={`rounded-full px-3 py-1.5 text-[10px] font-semibold ${product.status === 'active' && product.offeringClosesAt !== undefined && product.offeringClosesAt <= Date.now() ? 'bg-surface text-muted' : product.status === 'active' ? 'bg-emerald-50 text-emerald-700' : product.status === 'paused' ? 'bg-amber-50 text-amber-800' : 'bg-surface text-muted'}`}>
+                    {product.status === 'active' && product.offeringClosesAt !== undefined && product.offeringClosesAt <= Date.now() ? 'closed' : product.status}
                   </span>
                 </div>
                 <InvestmentProductForm key={product._id} product={product} onSaved={() => undefined} />
@@ -490,13 +552,15 @@ export default function AdminInvestmentsWorkspace() {
           <p className='mt-3 text-xs text-muted'>Investor investments will appear here after the first purchase.</p>
         ) : (
           <div className='mt-4 overflow-x-auto'>
-            <table className='w-full min-w-[760px] text-left text-xs'>
+            <table className='w-full min-w-[980px] text-left text-xs'>
               <thead className='text-[10px] text-muted'>
                 <tr>
                   <th className='pb-3 pr-3 font-medium'>Investor</th>
                   <th className='pb-3 pr-3 font-medium'>Investment</th>
                   <th className='pb-3 pr-3 font-medium'>Principal</th>
                   <th className='pb-3 pr-3 font-medium'>Return terms</th>
+                  <th className='pb-3 pr-3 font-medium'>Maturity</th>
+                  <th className='pb-3 pr-3 font-medium'>Principal repaid</th>
                   <th className='pb-3 pr-3 font-medium'>Accrued</th>
                   <th className='pb-3 font-medium'>Status</th>
                 </tr>
@@ -507,7 +571,9 @@ export default function AdminInvestmentsWorkspace() {
                     <td className='py-3 pr-3'>{position.investorEmail}</td>
                     <td className='py-3 pr-3'>{position.productName}</td>
                     <td className='py-3 pr-3 tabular-nums'>${formatWalletAmount(position.principalAtomic, 2)}</td>
-                    <td className='py-3 pr-3'>{(position.returnRateBps / 100).toFixed(2)}% / {position.frequency}</td>
+                    <td className='py-3 pr-3'>{(position.returnRateBps / 100).toFixed(2)}% / {position.frequency} · {position.returnPeriods} periods</td>
+                    <td className='py-3 pr-3'>{formatDate(position.maturityAt)}</td>
+                    <td className='py-3 pr-3'>{position.principalReturnedAt === null ? 'Pending' : formatDate(position.principalReturnedAt)}</td>
                     <td className='py-3 pr-3 tabular-nums'>${formatWalletAmount(position.totalReturnsAtomic, 2)}</td>
                     <td className='py-3 capitalize'>{position.status}</td>
                   </tr>

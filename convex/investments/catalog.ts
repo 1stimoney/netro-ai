@@ -1,4 +1,4 @@
-import { query, mutation } from '../_generated/server';
+import { query, mutation, internalMutation } from '../_generated/server';
 
 import { ConvexError, v } from 'convex/values';
 
@@ -56,7 +56,9 @@ function parseTerms(args: {
   minimumInvestment: string;
   maximumInvestment: string;
   returnRatePercent: string;
-  status: 'draft' | 'active' | 'paused' | 'archived';
+  returnPeriods: number;
+  offeringClosesAt: number | null;
+  status: 'draft' | 'active' | 'paused' | 'closed' | 'archived';
 }) {
   try {
     const minimumInvestmentAtomic = parseDisplayAmount(args.minimumInvestment, 2);
@@ -69,13 +71,22 @@ function parseTerms(args: {
       minimumInvestmentAtomic,
       maximumInvestmentAtomic,
       returnRateBps,
+      returnPeriods: args.returnPeriods,
       status: args.status,
     });
+
+    if (
+      args.offeringClosesAt !== null &&
+      (!Number.isSafeInteger(args.offeringClosesAt) || args.offeringClosesAt <= 0)
+    ) {
+      fail('The offering closing date is invalid.');
+    }
 
     return {
       minimumInvestmentAtomic,
       maximumInvestmentAtomic,
       returnRateBps,
+      returnPeriods: args.returnPeriods,
     };
   } catch (error) {
     fail(error instanceof Error ? error.message : 'Investment terms are invalid.');
@@ -92,6 +103,8 @@ const productFields = {
   maximumInvestment: v.string(),
   returnRatePercent: v.string(),
   frequency: investmentFrequency,
+  returnPeriods: v.number(),
+  offeringClosesAt: v.union(v.number(), v.null()),
   status: investmentProductStatus,
 };
 
@@ -103,6 +116,7 @@ export const publicList = query({
     const identity = await getInvestorIdentity(ctx);
     if (!identity) return null;
 
+    const now = Date.now();
     const products = await ctx.db
       .query('investmentProducts')
       .withIndex('by_status', (q) => q.eq('status', 'active'))
@@ -112,7 +126,9 @@ export const publicList = query({
     return {
       currency: INVESTMENT_POLICY.currency,
       simulated: true as const,
-      products: products.map((product) => ({
+      products: products
+        .filter((product) => product.offeringClosesAt === undefined || product.offeringClosesAt > now)
+        .map((product) => ({
         id: product._id,
         slug: product.slug,
         name: product.name,
@@ -124,6 +140,8 @@ export const publicList = query({
         maximumInvestmentAtomic: product.maximumInvestmentAtomic,
         returnRateBps: product.returnRateBps,
         frequency: product.frequency,
+        returnPeriods: product.returnPeriods ?? INVESTMENT_POLICY.defaultReturnPeriods,
+        offeringClosesAt: product.offeringClosesAt ?? null,
         publishedAt: product.publishedAt ?? product.createdAt,
       })),
     };
@@ -148,6 +166,31 @@ export const adminList = query({
       products,
       checkedAt: Date.now(),
     };
+  },
+});
+
+/** Close expired offerings in bounded batches; the public purchase path also enforces the date. */
+export const closeExpiredOfferings = internalMutation({
+  args: {},
+
+  handler: async (ctx) => {
+    const now = Date.now();
+    const expired = await ctx.db
+      .query('investmentProducts')
+      .withIndex('by_status_offering_closes_at', (q) =>
+        q.eq('status', 'active').gte('offeringClosesAt', 1).lte('offeringClosesAt', now),
+      )
+      .order('asc')
+      .take(100);
+
+    for (const product of expired) {
+      await ctx.db.patch(product._id, {
+        status: 'closed',
+        updatedAt: now,
+      });
+    }
+
+    return { closed: expired.length, checkedAt: now };
   },
 });
 
@@ -187,6 +230,7 @@ export const create = mutation({
       updatedBy: user._id,
       createdAt: now,
       updatedAt: now,
+      ...(args.offeringClosesAt === null ? {} : { offeringClosesAt: args.offeringClosesAt }),
       ...(args.status === 'active' ? { publishedAt: now } : {}),
     });
 
@@ -221,6 +265,7 @@ export const update = mutation({
       ...terms,
       frequency: args.frequency,
       status: args.status,
+      offeringClosesAt: args.offeringClosesAt === null ? undefined : args.offeringClosesAt,
       updatedBy: user._id,
       updatedAt: now,
       ...(args.status === 'active' && product.publishedAt === undefined

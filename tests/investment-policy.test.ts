@@ -51,6 +51,7 @@ describe('investment amount and return policy', () => {
         minimumInvestmentAtomic: '1000',
         maximumInvestmentAtomic: '100000',
         returnRateBps: 0,
+        returnPeriods: 12,
         status: 'active',
       }),
     ).toThrow('Set a return rate before publishing this investment.');
@@ -60,6 +61,7 @@ describe('investment amount and return policy', () => {
         minimumInvestmentAtomic: '1000',
         maximumInvestmentAtomic: '100000',
         returnRateBps: 1,
+        returnPeriods: 12,
         status: 'active',
       }),
     ).toThrow('Investment amount and return rate produce less than one cent per cycle.');
@@ -69,15 +71,44 @@ describe('investment amount and return policy', () => {
         minimumInvestmentAtomic: '1000',
         maximumInvestmentAtomic: '100000',
         returnRateBps: 100,
+        returnPeriods: 12,
         status: 'active',
       }),
     ).not.toThrow();
+  });
+
+  it('requires a finite positive return duration within the configured limit', () => {
+    expect(() => validateInvestmentTerms({
+      minimumInvestmentAtomic: '1000',
+      maximumInvestmentAtomic: '100000',
+      returnRateBps: 100,
+      returnPeriods: 0,
+      status: 'draft',
+    })).toThrow('Return duration must be between 1 and 365 periods.');
+
+    expect(() => validateInvestmentTerms({
+      minimumInvestmentAtomic: '1000',
+      maximumInvestmentAtomic: '100000',
+      returnRateBps: 100,
+      returnPeriods: 1.5,
+      status: 'draft',
+    })).toThrow();
+
+    expect(() => validateInvestmentTerms({
+      minimumInvestmentAtomic: '1000',
+      maximumInvestmentAtomic: '100000',
+      returnRateBps: 100,
+      returnPeriods: 366,
+      status: 'draft',
+    })).toThrow();
   });
 
   it('keeps the sandbox maximum and rate guardrails explicit', () => {
     expect(INVESTMENT_POLICY.currency).toBe('USD_TEST');
     expect(INVESTMENT_POLICY.maximumInvestmentAtomic).toBe('1000000');
     expect(INVESTMENT_POLICY.maximumReturnRateBps).toBe(10000);
+    expect(INVESTMENT_POLICY.defaultReturnPeriods).toBe(12);
+    expect(INVESTMENT_POLICY.maximumReturnPeriods).toBe(365);
   });
 });
 
@@ -90,6 +121,7 @@ describe('investment return schedule', () => {
     expect(getReturnDueAt(start, 'daily', 1)).toBe(start + day);
     expect(getReturnDueAt(start, 'daily', 3)).toBe(start + 3 * day);
     expect(getReturnDueAt(start, 'weekly', 2)).toBe(start + 14 * day);
+    expect(getReturnDueAt(start, 'monthly', 12)).toBe(Date.UTC(2028, 0, 10, 12, 30));
   });
 
   it('clamps month-end dates without drifting later periods', () => {

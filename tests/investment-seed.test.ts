@@ -6,7 +6,7 @@ import { convexTest } from 'convex-test';
 
 import schema from '../convex/schema';
 
-import { api } from '../convex/_generated/api';
+import { api, internal } from '../convex/_generated/api';
 
 const modules = import.meta.glob([
   '../convex/**/*.{ts,js}',
@@ -99,6 +99,7 @@ describe('Investment sample seeder', () => {
         product.status === 'draft' &&
         product.returnRateBps === 0 &&
         product.frequency === 'monthly' &&
+        product.returnPeriods === 12 &&
         product.minimumInvestmentAtomic === '1000' &&
         product.maximumInvestmentAtomic === '1000000',
       ),
@@ -123,8 +124,16 @@ describe('Investment sample seeder', () => {
       maximumInvestment: '10000.00',
       returnRatePercent: '1.50',
       frequency: 'daily',
+      returnPeriods: 12,
+      offeringClosesAt: Date.now() - 1000,
       status: 'active',
     });
+
+    const closeResult = await t.mutation(
+      internal.investments.catalog.closeExpiredOfferings,
+      {},
+    );
+    expect(closeResult.closed).toBe(1);
 
     const second = await admin.mutation(
       api.investments.seed.seedSample,
@@ -148,9 +157,10 @@ describe('Investment sample seeder', () => {
     );
 
     expect(configuredNvidia).toMatchObject({
-      status: 'active',
+      status: 'closed',
       returnRateBps: 150,
       frequency: 'daily',
+      returnPeriods: 12,
     });
 
     const records = await t.run((ctx) =>

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useMutation, useQuery } from 'convex/react';
 import { ConvexError } from 'convex/values';
@@ -335,17 +336,25 @@ export default function InvestmentWorkspace() {
                     <p className='mt-1 text-lg font-semibold tabular-nums'>${formatWalletAmount(product.minimumInvestmentAtomic, 2)}</p>
                     <p className='text-[10px] text-muted'>USD_TEST</p>
                   </div>
+                  <div className='rounded-xl bg-surface p-3'>
+                    <p className='text-[10px] text-muted'>Return duration</p>
+                    <p className='mt-1 text-lg font-semibold tabular-nums'>{product.returnPeriods}</p>
+                    <p className='text-[10px] capitalize text-muted'>{frequencyUnit(product.frequency)} periods</p>
+                  </div>
                 </div>
 
+                {product.offeringClosesAt !== null && (
+                  <p className='mt-3 text-[10px] text-muted'>Accepting new positions until {formatDate(product.offeringClosesAt)}.</p>
+                )}
                 <p className='mt-3 text-[10px] leading-relaxed text-muted'>{product.disclosure}</p>
 
                 <button
                   type='button'
                   onClick={() => selectProduct(product.id)}
-                  disabled={!walletReady || !kycApproved}
+                  disabled={!walletReady || !kycApproved || (product.offeringClosesAt !== null && product.offeringClosesAt <= Date.now())}
                   className='mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50'>
                   <Sparkles size={15} aria-hidden='true' />
-                  Invest in this opportunity
+                  {product.offeringClosesAt !== null && product.offeringClosesAt <= Date.now() ? 'Offering closed' : 'Invest in this opportunity'}
                 </button>
               </article>
             ))}
@@ -353,9 +362,9 @@ export default function InvestmentWorkspace() {
         )}
       </section>
 
-      {selectedProduct && (
+      {selectedProduct && typeof document !== 'undefined' && createPortal(
         <div
-          className='fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-sm sm:items-center sm:p-5'
+          className='fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm sm:p-6'
           onClick={(event) => {
             if (event.target === event.currentTarget) closeInvestmentDialog();
           }}>
@@ -363,12 +372,12 @@ export default function InvestmentWorkspace() {
             role='dialog'
             aria-modal='true'
             aria-labelledby='investment-dialog-title'
-            className='netro-reveal max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-[28px] border border-white/70 bg-white p-5 shadow-2xl sm:rounded-[28px] sm:p-7'>
+            className='netro-reveal my-auto max-h-[min(92dvh,900px)] w-full max-w-xl overflow-y-auto rounded-[28px] border border-white/70 bg-white p-5 shadow-2xl sm:p-7'>
             <div className='flex items-start justify-between gap-4'>
               <div className='min-w-0'>
                 <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-primary'>Investment request</p>
                 <h2 id='investment-dialog-title' className='mt-1 text-xl font-semibold tracking-tight'>{selectedProduct.name}</h2>
-                <p className='mt-1 text-xs text-muted'>Simulated return: {(selectedProduct.returnRateBps / 100).toFixed(2)}% per {frequencyUnit(selectedProduct.frequency)}</p>
+                <p className='mt-1 text-xs text-muted'>Simulated return: {(selectedProduct.returnRateBps / 100).toFixed(2)}% per {frequencyUnit(selectedProduct.frequency)} for {selectedProduct.returnPeriods} periods</p>
               </div>
               <button
                 type='button'
@@ -388,7 +397,7 @@ export default function InvestmentWorkspace() {
               <div className='rounded-2xl bg-surface p-3'>
                 <p className='text-[10px] text-muted'>Return schedule</p>
                 <p className='mt-1 text-base font-semibold capitalize'>{selectedProduct.frequency}</p>
-                <p className='text-[10px] text-muted'>per period</p>
+                <p className='text-[10px] text-muted'>{selectedProduct.returnPeriods} total periods</p>
               </div>
             </div>
 
@@ -441,7 +450,7 @@ export default function InvestmentWorkspace() {
             <div className='mt-5 rounded-2xl border border-border p-4'>
               <p className='text-xs font-semibold'>Before you confirm</p>
               <p className='mt-1 text-[11px] leading-relaxed text-muted'>
-                Your principal will be deducted from your available USD_TEST wallet balance. The return rate and frequency are fixed for this position. This is a development simulation, not a purchase of company shares or real-world assets.
+                Your principal will be deducted from your available USD_TEST wallet balance. The return rate, frequency and number of return periods are fixed for this position. At maturity, the final return and your original principal are credited to your wallet. This is a development simulation, not a purchase of company shares or real-world assets.
               </p>
             </div>
 
@@ -463,7 +472,8 @@ export default function InvestmentWorkspace() {
               </LiquidButton>
             </div>
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
       <section className={cardClass}>
         <div className='flex flex-wrap items-center justify-between gap-4'>

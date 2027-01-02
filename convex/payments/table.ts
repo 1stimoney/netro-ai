@@ -52,7 +52,8 @@ export const depositsTable = defineTable({
   .index('by_user_request', ['userId', 'requestKey'])
   .index('by_user_created_at', ['userId', 'createdAt'])
   .index('by_user_status_expiry', ['userId', 'status', 'expiresAt'])
-  .index('by_status_expiry', ['status', 'expiresAt']);
+  .index('by_status_expiry', ['status', 'expiresAt'])
+  .index('by_created_at', ['createdAt']);
 
 export const mockPaymentReceiptsTable = defineTable({
   depositId: v.id('deposits'),

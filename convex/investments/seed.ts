@@ -84,6 +84,7 @@ export const seedSample = mutation({
         maximumInvestmentAtomic: INVESTMENT_POLICY.maximumInvestmentAtomic,
         returnRateBps: 0,
         frequency: 'monthly',
+        returnPeriods: INVESTMENT_POLICY.defaultReturnPeriods,
         status: 'draft',
         createdBy: user._id,
         updatedBy: user._id,

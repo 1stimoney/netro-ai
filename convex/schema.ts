@@ -3,6 +3,7 @@ import { v } from 'convex/values';
 
 import { notificationsTable } from './notifications/table';
 import { personalDetailsTable } from './profile/table';
+import { profileActivityEventsTable } from './profile/activity_table';
 
 import {
   kycApplicationsTable,
@@ -26,6 +27,8 @@ import {
   mockPaymentReceiptsTable,
   paymentVerificationsTable,
 } from './payments/table';
+
+import { flutterwaveDepositsTable } from './payments/flutterwave_table';
 
 import {
   mockSettlementStatementsTable,
@@ -213,6 +216,7 @@ export default defineSchema({
   /* PROFILE */
 
   personalDetails: personalDetailsTable,
+  profileActivityEvents: profileActivityEventsTable,
 
   /* KYC */
 
@@ -231,6 +235,7 @@ export default defineSchema({
   /* PAYMENTS */
 
   deposits: depositsTable,
+  flutterwaveDeposits: flutterwaveDepositsTable,
   mockPaymentReceipts: mockPaymentReceiptsTable,
   paymentVerifications: paymentVerificationsTable,
 

@@ -22,6 +22,15 @@ crons.interval(
   {},
 );
 
+/* INVESTMENT OFFERING CLOSURE */
+
+crons.interval(
+  'close-expired-investment-offerings',
+  { minutes: 15 },
+  internal.investments.catalog.closeExpiredOfferings,
+  {},
+);
+
 /* INVESTMENT RETURN ACCRUAL */
 
 crons.interval(

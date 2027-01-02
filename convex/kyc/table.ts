@@ -104,4 +104,5 @@ export const kycReviewEventsTable = defineTable({
 
   reasonCode: v.optional(v.string()),
   createdAt: v.number(),
-}).index('by_application', ['applicationId']);
+}).index('by_application', ['applicationId'])
+  .index('by_created_at', ['createdAt']);
