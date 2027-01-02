@@ -326,9 +326,9 @@ export function validatePayoutConversion(
   const cryptoAmount = parseAtomic(cryptoAmountAtomic);
   const exchangeRate = parseAtomic(exchangeRateUsdAtomic);
 
-  const scale = 1BigInt(0) ** BigInt(cryptoDecimals + 8);
+  const scale = BigInt(10) ** BigInt(cryptoDecimals + 8);
   const calculatedCents =
-    (cryptoAmount * exchangeRate * 10BigInt(0) + scale / BigInt(2)) / scale;
+    (cryptoAmount * exchangeRate * BigInt(100) + scale / BigInt(2)) / scale;
 
   const difference =
     calculatedCents >= requestedCents
