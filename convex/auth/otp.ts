@@ -17,6 +17,7 @@ import {
   isValidEmail,
   isValidOtp,
   assertAuthEmailAllowed,
+  assertRegistrationAllowed,
 } from './policy';
 
 import { hashOtp } from './crypto';
@@ -107,7 +108,11 @@ export const requestOtp = internalAction({
       } as const;
     }
 
-    assertAuthEmailAllowed(email);
+    if (args.purpose === 'register') {
+      assertRegistrationAllowed(email);
+    } else {
+      assertAuthEmailAllowed(email);
+    }
 
     /* GENERATE SECURE OTP AND CHALLENGE ID */
 
@@ -256,7 +261,11 @@ export const verifyOtp = internalAction({
       };
     }
 
-    assertAuthEmailAllowed(email);
+    if (args.purpose === 'register') {
+      assertRegistrationAllowed(email);
+    } else {
+      assertAuthEmailAllowed(email);
+    }
 
     return await ctx.runMutation(internal.auth.challenges.consume, {
       email,
