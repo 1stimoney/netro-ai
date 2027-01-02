@@ -374,13 +374,13 @@ function KycReviewDetail({ data }: { data: KycDetailData }) {
         {data.status === 'under_review' && (
           <>
             <label className='mt-4 block'>
-              <span className='mb-2 block text-xs font-medium'>Review note or rejection reason</span>
+              <span className='mb-2 block text-xs font-medium'>Rejection reason (required to reject)</span>
               <textarea
                 rows={3}
                 maxLength={1000}
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
-                placeholder='Add a concise note. A reason is required when rejecting.'
+                placeholder='Explain why the application does not meet the verification requirements.'
                 className='w-full resize-y rounded-2xl border border-border bg-white px-4 py-3 text-xs leading-relaxed outline-none focus:border-primary'
               />
               <span className='mt-1 block text-right text-[10px] text-muted'>{reason.length}/1000</span>
