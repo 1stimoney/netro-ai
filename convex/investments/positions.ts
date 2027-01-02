@@ -23,7 +23,7 @@ import { readAccountGroup } from '../wallet/accounts';
 import { parseAtomic, parseDisplayAmount } from '../wallet/amounts';
 import { postLedgerTransaction } from '../wallet/ledger';
 
-import { INVESTMENT_POLICY, addReturnInterval } from './policy';
+import { INVESTMENT_POLICY, getReturnDueAt } from './policy';
 
 type PositionCtx = QueryCtx | MutationCtx;
 
@@ -240,7 +240,7 @@ export const create = mutation({
     }
 
     const now = Date.now();
-    const nextReturnAt = addReturnInterval(now, product.frequency);
+    const nextReturnAt = getReturnDueAt(now, product.frequency, 1);
 
     const investmentId = await ctx.db.insert('investments', {
       userId: user._id,
