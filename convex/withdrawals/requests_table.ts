@@ -118,4 +118,5 @@ export const withdrawalRequestEventsTable = defineTable({
 })
   .index('by_withdrawal', ['withdrawalRequestId'])
   .index('by_user_created_at', ['userId', 'createdAt'])
-  .index('by_actor_created_at', ['actorUserId', 'createdAt']);
+  .index('by_actor_created_at', ['actorUserId', 'createdAt'])
+  .index('by_created_at', ['createdAt']);
