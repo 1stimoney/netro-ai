@@ -58,6 +58,8 @@ type WithdrawalHistoryItem = {
   status: string;
   payoutAmountAtomic: string | null;
   payoutDecimals: number | null;
+  exchangeRateUsdAtomic: string | null;
+  exchangeRateDecimals: number | null;
   transactionHash: string | null;
   adminReason: string | null;
   createdAt: number;
@@ -128,6 +130,18 @@ function WithdrawalHistory({
                 </p>
               </div>
             )}
+            {request.exchangeRateUsdAtomic &&
+              request.exchangeRateDecimals !== null && (
+                <div className='sm:col-span-2'>
+                  <p className='text-[11px] text-muted'>Recorded exchange rate</p>
+                  <p className='mt-1 text-sm font-medium tabular-nums'>
+                    ${formatWalletAmount(
+                      request.exchangeRateUsdAtomic,
+                      request.exchangeRateDecimals,
+                    )} per 1 {request.cryptoAsset}
+                  </p>
+                </div>
+              )}
           </div>
 
           <div className='mt-4'>
