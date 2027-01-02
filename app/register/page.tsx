@@ -25,7 +25,11 @@ export default async function RegisterPage() {
     <AuthShell>
       <AuthForm
         mode='register'
-        enabled={process.env.NODE_ENV === 'development'}
+        enabled={
+          process.env.AUTH_REGISTRATION_MODE !== 'login_only' &&
+          (process.env.NODE_ENV === 'development' ||
+            process.env.AUTH_REGISTRATION_MODE === 'production')
+        }
       />
     </AuthShell>
   );

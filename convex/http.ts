@@ -79,10 +79,6 @@ http.route({
   method: 'POST',
 
   handler: httpAction(async (ctx, request): Promise<Response> => {
-    if (process.env.AUTH_SESSION_PREVIEW_ENABLED !== 'true') {
-      return json({ ok: false, reason: 'unavailable' }, 404);
-    }
-
     if (!(await authorized(request))) {
       return json({ ok: false, reason: 'unauthorized' }, 401);
     }
@@ -203,13 +199,14 @@ http.route({
       const parsed = JSON.parse(configured);
 
       const key = parsed.keys?.[0];
+      const expectedKeyId = process.env.AUTH_JWT_KEY_ID ?? 'netro-dev-v1';
 
       if (
         !key ||
         key.kty !== 'RSA' ||
         typeof key.n !== 'string' ||
         typeof key.e !== 'string' ||
-        key.kid !== 'netro-dev-v1'
+        key.kid !== expectedKeyId
       ) {
         throw new Error('Invalid public key.');
       }

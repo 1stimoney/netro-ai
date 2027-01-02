@@ -14,10 +14,6 @@ type AuthorizationCtx = QueryCtx | MutationCtx;
 ======================================== */
 
 export async function getAdminIdentity(ctx: AuthorizationCtx) {
-  if (process.env.AUTH_SESSION_PREVIEW_ENABLED !== 'true') {
-    return null;
-  }
-
   const identity = await ctx.auth.getUserIdentity();
 
   if (!identity || identity.issuer !== process.env.CONVEX_SITE_URL) {
@@ -83,12 +79,6 @@ export async function requireAdmin(ctx: AuthorizationCtx) {
 ======================================== */
 
 export async function getInvestorIdentity(ctx: AuthorizationCtx) {
-  /* DEVELOPMENT RESTRICTION */
-
-  if (process.env.AUTH_SESSION_PREVIEW_ENABLED !== 'true') {
-    return null;
-  }
-
   /* READ CONVEX-VERIFIED JWT IDENTITY */
 
   const identity = await ctx.auth.getUserIdentity();
@@ -142,7 +132,7 @@ export async function getInvestorIdentity(ctx: AuthorizationCtx) {
     return null;
   }
 
-  /* KEEP AUTHENTICATION TEST-ONLY */
+  /* APPLY THE CONFIGURED ACCOUNT-ACCESS POLICY */
 
   if (!isAuthEmailAllowed(user.email)) {
     return null;

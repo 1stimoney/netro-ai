@@ -31,12 +31,6 @@ function reply(data: unknown, status = 200) {
 ======================================== */
 
 export async function POST(request: NextRequest) {
-  /* DEVELOPMENT RESTRICTION */
-
-  if (process.env.NODE_ENV !== 'development') {
-    return reply({ ok: false, reason: 'unavailable' }, 404);
-  }
-
   /* SAME-ORIGIN / CSRF PROTECTION */
 
   const expectedOrigin = process.env.AUTH_APP_ORIGIN;
@@ -78,14 +72,6 @@ export async function POST(request: NextRequest) {
         return reply({ ok: false, reason: 'invalid_input' }, 400);
       }
 
-      const result = await authBridge({
-        operation: 'request',
-
-        email: body.email,
-
-        purpose: body.purpose,
-      });
-
       if (body.purpose === 'register' && body.developmentConsent !== true) {
         return reply(
           {
@@ -95,6 +81,14 @@ export async function POST(request: NextRequest) {
           400,
         );
       }
+
+      const result = await authBridge({
+        operation: 'request',
+
+        email: body.email,
+
+        purpose: body.purpose,
+      });
 
       return reply({
         ok: result.ok === true,

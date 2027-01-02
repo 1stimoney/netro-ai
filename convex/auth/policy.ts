@@ -66,6 +66,10 @@ export function isAuthEmailAllowed(input: string) {
 
   const mode = process.env.AUTH_REGISTRATION_MODE ?? 'test_only';
 
+  if (mode === 'production' || mode === 'login_only') {
+    return true;
+  }
+
   if (mode === 'multi_user_dev') {
     return process.env.AUTH_SESSION_PREVIEW_ENABLED === 'true';
   }
@@ -78,6 +82,26 @@ export function isAuthEmailAllowed(input: string) {
 
   // Unknown configuration: deny access.
   return false;
+}
+
+/* ========================================
+   REGISTRATION AVAILABILITY
+======================================== */
+
+export function isRegistrationAllowed(input: string) {
+  const mode = process.env.AUTH_REGISTRATION_MODE ?? 'test_only';
+
+  if (mode === 'login_only') {
+    return false;
+  }
+
+  return isAuthEmailAllowed(input);
+}
+
+export function assertRegistrationAllowed(email: string) {
+  if (!isRegistrationAllowed(email)) {
+    throw new Error('Registration is unavailable.');
+  }
 }
 
 /* ========================================

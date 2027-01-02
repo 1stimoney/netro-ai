@@ -18,6 +18,9 @@ const existing = envContent.match(
   /^AUTH_JWT_PRIVATE_KEY_B64=([A-Za-z0-9+/=]+)\r?$/m,
 );
 
+const configuredKeyId = envContent.split(/\r?\n/).find((line) => line.startsWith('AUTH_JWT_KEY_ID='))?.slice('AUTH_JWT_KEY_ID='.length).trim();
+const keyId = configuredKeyId ?? 'netro-dev-v1';
+
 let privateKey;
 
 /* REUSE EXISTING KEY IF CONFIGURED */
@@ -68,7 +71,7 @@ const jwks = {
       n: jwk.n,
       e: jwk.e,
 
-      kid: 'netro-dev-v1',
+      kid: keyId,
       alg: 'RS256',
       use: 'sig',
     },

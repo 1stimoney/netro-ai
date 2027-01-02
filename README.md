@@ -47,3 +47,9 @@ The administrator investment workspace includes an idempotent sample seeder for 
 The seeder creates drafts with a zero return rate and does not overwrite existing records. Running it again skips products that already exist, preserving any administrator changes. Investor positions and returns use the `USD_TEST` sandbox ledger; no real assets are purchased. Investors still need approved KYC and sufficient available sandbox balance to open a position.
 
 The scheduled return worker checks for due periods every 15 minutes. A return is not credited immediately on purchase: the selected daily, weekly or monthly period must first elapse.
+
+## Production preparation
+
+Production work is isolated on the `production-readiness` branch. Review [the production readiness guide](docs/production-readiness.md) and the sanitized [production environment reference](.env.production.example) before configuring hosting secrets.
+
+**The template is not a go-live switch.** The current code still contains development-only authentication and sandbox-only financial ledgers. Do not enable live payments or accept customer funds until the release gates in the guide have passed.
