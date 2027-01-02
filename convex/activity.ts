@@ -166,7 +166,7 @@ export const list = query({
         ? ctx.db.query('kycApplications')
             .withIndex('by_user', (q) => q.eq('userId', user._id))
             .order('desc')
-            .take(10)
+            .take(11)
         : Promise.resolve([]),
       include('account')
         ? ctx.db.query('notifications')
@@ -203,7 +203,7 @@ export const list = query({
             ? 'Payment simulation succeeded; wallet credit is awaiting reconciliation.'
             : 'Simulated card deposit request.',
         timestamp: deposit.resolvedAt ?? deposit.createdAt,
-        status: deposit.ledgerCredited ? 'completed' : deposit.status,
+        status: deposit.ledgerCredited ? 'completed' : deposit.status === 'succeeded' ? 'pending' : deposit.status,
         amountAtomic: deposit.amountAtomic,
         currency: deposit.currency,
         direction: 'credit',
@@ -304,7 +304,7 @@ export const list = query({
     }
 
     if (include('account')) {
-      for (const application of applications) {
+      for (const application of applications.slice(0, 10)) {
         const events = await ctx.db.query('kycReviewEvents')
           .withIndex('by_application', (q) => q.eq('applicationId', application._id))
           .order('desc')
@@ -415,7 +415,7 @@ export const list = query({
       withdrawalEvents.length > limit ||
       positions.length > limit ||
       returns.length > limit ||
-      applications.length >= 10 ||
+      applications.length > 10 ||
       securityNotifications.length > limit ||
       beneficiaryEvents.length > limit ||
       profileEvents.length > limit;
@@ -477,7 +477,7 @@ export const adminList = query({
           ? 'Simulated card deposit credited.'
           : `Simulated card deposit · ${deposit.status}`,
         timestamp: deposit.resolvedAt ?? deposit.createdAt,
-        status: deposit.ledgerCredited ? 'completed' : deposit.status,
+        status: deposit.ledgerCredited ? 'completed' : deposit.status === 'succeeded' ? 'pending' : deposit.status,
         amountAtomic: deposit.amountAtomic,
         currency: deposit.currency,
         direction: 'credit' as const,
