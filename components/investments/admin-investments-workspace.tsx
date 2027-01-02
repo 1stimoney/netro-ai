@@ -19,6 +19,7 @@ import { api } from '@/convex/_generated/api';
 import type { Doc } from '@/convex/_generated/dataModel';
 
 import { formatWalletAmount } from '@/lib/wallet/format';
+import { formatAtomicAmount } from '@/convex/wallet/amounts';
 
 import {
   LiquidButton,
@@ -101,8 +102,8 @@ function getInitialValues(product?: Doc<'investmentProducts'>): ProductFormValue
     category: product.category,
     description: product.description,
     disclosure: product.disclosure,
-    minimumInvestment: formatWalletAmount(product.minimumInvestmentAtomic, 2),
-    maximumInvestment: formatWalletAmount(product.maximumInvestmentAtomic, 2),
+    minimumInvestment: formatAtomicAmount(product.minimumInvestmentAtomic, 2),
+    maximumInvestment: formatAtomicAmount(product.maximumInvestmentAtomic, 2),
     returnRatePercent:
       product.returnRateBps > 0
         ? (product.returnRateBps / 100).toFixed(2)
