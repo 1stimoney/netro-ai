@@ -27,7 +27,6 @@ const categories = [
   { id: 'distributions', label: 'Distributions', icon: TrendingUp },
   { id: 'verification', label: 'Verification', icon: FileCheck2 },
   { id: 'account', label: 'Account', icon: UserRoundCheck },
-  { id: 'account', label: 'Account', icon: History },
 ] as const;
 
 type Category = (typeof categories)[number]['id'];

@@ -21,7 +21,6 @@ const adminCategory = v.union(
   v.literal('distributions'),
   v.literal('verification'),
   v.literal('account'),
-  v.literal('account'),
 );
 
 const MAX_ACTIVITY_LIMIT = 100;

@@ -305,7 +305,12 @@ export default function InvestmentWorkspace() {
             <h2 className='text-xl font-semibold tracking-tight'>Available opportunities</h2>
             <p className='mt-1 text-xs text-muted'>Only offerings published by an administrator appear here.</p>
           </div>
-          <span className='text-[10px] text-muted'>{catalogue.products.length} available</span>
+          <div className='flex items-center gap-3'>
+            <Link href='/activity' prefetch={false} className='inline-flex items-center gap-1 text-[10px] font-semibold text-primary hover:text-primary-hover'>
+              View activity <ArrowUpRight size={13} aria-hidden='true' />
+            </Link>
+            <span className='text-[10px] text-muted'>{catalogue.products.length} available</span>
+          </div>
         </div>
 
         {catalogue.products.length === 0 ? (
