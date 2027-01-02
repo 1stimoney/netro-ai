@@ -15,12 +15,26 @@ export default async function AdminLayout({
     <main className='min-h-dvh bg-background px-4 py-6 sm:px-8 sm:py-8'>
       <header className='mx-auto mb-8 flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-4 border-b border-border pb-5'>
         <div>
-          <Link href='/admin/withdrawals' className='text-sm font-semibold tracking-tight'>
+          <Link href='/admin/kyc' className='text-sm font-semibold tracking-tight'>
             Netro AI <span className='font-normal text-muted'>/ Admin</span>
           </Link>
           <p className='mt-1 text-[11px] text-muted'>{session.user.email}</p>
         </div>
-        <AdminTopbar />
+        <div className='flex flex-wrap items-center gap-2 sm:gap-4'>
+          <nav aria-label='Administrator workspace' className='flex items-center gap-1 rounded-full border border-border bg-white p-1'>
+            <Link
+              href='/admin/kyc'
+              className='rounded-full px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-surface'>
+              Identity verification
+            </Link>
+            <Link
+              href='/admin/withdrawals'
+              className='rounded-full px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-surface'>
+              Withdrawals
+            </Link>
+          </nav>
+          <AdminTopbar />
+        </div>
       </header>
       <div className='mx-auto w-full max-w-[1240px]'>{children}</div>
     </main>
