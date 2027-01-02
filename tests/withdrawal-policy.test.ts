@@ -69,26 +69,34 @@ describe('USD_TEST withdrawal amount policy', () => {
 
 describe('Withdrawal status transitions', () => {
   it('allows only defined state transitions', () => {
-    expect(isAllowedWithdrawalTransition('requested', 'processing')).toBe(true);
-    expect(isAllowedWithdrawalTransition('requested', 'cancelled')).toBe(true);
-    expect(isAllowedWithdrawalTransition('processing', 'paid')).toBe(true);
-    expect(isAllowedWithdrawalTransition('processing', 'review_required')).toBe(true);
-    expect(isAllowedWithdrawalTransition('review_required', 'processing')).toBe(true);
+    expect(isAllowedWithdrawalTransition('pending', 'under_review')).toBe(true);
+    expect(isAllowedWithdrawalTransition('pending', 'processing')).toBe(false);
+    expect(isAllowedWithdrawalTransition('pending', 'cancelled')).toBe(true);
+    expect(isAllowedWithdrawalTransition('under_review', 'approved')).toBe(true);
+    expect(isAllowedWithdrawalTransition('approved', 'processing')).toBe(true);
+    expect(isAllowedWithdrawalTransition('processing', 'completed')).toBe(true);
+    expect(isAllowedWithdrawalTransition('processing', 'under_review')).toBe(true);
   });
 
   it('prevents transitions out of terminal states', () => {
-    for (const status of ['paid', 'failed', 'cancelled'] as const) {
+    for (const status of [
+      'completed',
+      'rejected',
+      'failed',
+      'cancelled',
+    ] as const) {
       expect(isTerminalWithdrawalStatus(status)).toBe(true);
       expect(isAllowedWithdrawalTransition(status, 'processing')).toBe(false);
-      expect(isAllowedWithdrawalTransition(status, 'paid')).toBe(false);
+      expect(isAllowedWithdrawalTransition(status, 'completed')).toBe(false);
     }
   });
 
   it('allows investor cancellation only before provider processing', () => {
-    expect(canInvestorCancelWithdrawal('requested')).toBe(true);
+    expect(canInvestorCancelWithdrawal('pending')).toBe(true);
+    expect(canInvestorCancelWithdrawal('under_review')).toBe(false);
+    expect(canInvestorCancelWithdrawal('approved')).toBe(false);
     expect(canInvestorCancelWithdrawal('processing')).toBe(false);
-    expect(canInvestorCancelWithdrawal('review_required')).toBe(false);
-    expect(canInvestorCancelWithdrawal('paid')).toBe(false);
+    expect(canInvestorCancelWithdrawal('completed')).toBe(false);
   });
 });
 
