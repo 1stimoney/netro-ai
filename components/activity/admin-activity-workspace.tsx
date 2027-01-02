@@ -10,6 +10,7 @@ import {
   FileCheck2,
   History,
   TrendingUp,
+  UserRoundCheck,
 } from 'lucide-react';
 import type { FunctionReturnType } from 'convex/server';
 
@@ -25,6 +26,7 @@ const categories = [
   { id: 'investments', label: 'Investments', icon: ChartNoAxesCombined },
   { id: 'distributions', label: 'Distributions', icon: TrendingUp },
   { id: 'verification', label: 'Verification', icon: FileCheck2 },
+  { id: 'account', label: 'Account', icon: UserRoundCheck },
   { id: 'account', label: 'Account', icon: History },
 ] as const;
 

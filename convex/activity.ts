@@ -21,6 +21,7 @@ const adminCategory = v.union(
   v.literal('distributions'),
   v.literal('verification'),
   v.literal('account'),
+  v.literal('account'),
 );
 
 const MAX_ACTIVITY_LIMIT = 100;
@@ -123,7 +124,10 @@ export const list = query({
       args.category === 'all' ||
       args.category === category ||
       (args.category === 'financial' &&
-        ['deposits', 'withdrawals', 'investments', 'distributions'].includes(category));
+        (category === 'deposits' ||
+          category === 'withdrawals' ||
+          category === 'investments' ||
+          category === 'distributions'));
 
     const [
       deposits,
@@ -591,7 +595,7 @@ export const adminList = query({
         currency: null,
         direction: 'neutral' as const,
         reference: event._id,
-        href: '/admin/investors',
+        href: null,
         simulated: false,
         investor: user ? { name: investorName(user), email: user.email } : null,
         actor: actor ? actor.email : null,
