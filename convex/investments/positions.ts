@@ -114,10 +114,18 @@ export const current = query({
         principalAtomic: position.principalAtomic,
         returnRateBps: position.returnRateBps,
         frequency: position.frequency,
+        returnPeriods: position.returnPeriods ?? Math.max(INVESTMENT_POLICY.defaultReturnPeriods, position.returnCount + 1),
         status: position.status,
         startedAt: position.startedAt,
         nextReturnAt: position.nextReturnAt,
+        maturityAt: position.maturityAt ?? getReturnDueAt(
+          position.startedAt,
+          position.frequency,
+          position.returnPeriods ?? Math.max(INVESTMENT_POLICY.defaultReturnPeriods, position.returnCount + 1),
+        ),
         lastReturnAt: position.lastReturnAt ?? null,
+        principalReturnedAt: position.principalReturnedAt ?? null,
+        maturedAt: position.maturedAt ?? null,
         totalReturnsAtomic: position.totalReturnsAtomic,
         returnCount: position.returnCount,
       })),
@@ -193,6 +201,20 @@ export const create = mutation({
       fail('This investment is not currently available.');
     }
 
+    const now = Date.now();
+    if (product.offeringClosesAt !== undefined && product.offeringClosesAt <= now) {
+      fail('This investment offering has closed and is no longer accepting positions.');
+    }
+
+    const returnPeriods = product.returnPeriods ?? INVESTMENT_POLICY.defaultReturnPeriods;
+    if (
+      !Number.isSafeInteger(returnPeriods) ||
+      returnPeriods < 1 ||
+      returnPeriods > INVESTMENT_POLICY.maximumReturnPeriods
+    ) {
+      fail('This investment has an invalid return duration.');
+    }
+
     const amount = parseAtomic(amountAtomic);
 
     if (
@@ -244,8 +266,8 @@ export const create = mutation({
       fail('Your available USD_TEST balance is insufficient for this investment.');
     }
 
-    const now = Date.now();
     const nextReturnAt = getReturnDueAt(now, product.frequency, 1);
+    const maturityAt = getReturnDueAt(now, product.frequency, returnPeriods);
 
     const investmentId = await ctx.db.insert('investments', {
       userId: user._id,
@@ -261,10 +283,12 @@ export const create = mutation({
       principalAtomic: amountAtomic,
       returnRateBps: product.returnRateBps,
       frequency: product.frequency,
+      returnPeriods,
 
       status: 'active',
       startedAt: now,
       nextReturnAt,
+      maturityAt,
 
       totalReturnsAtomic: '0',
       returnCount: 0,
@@ -346,11 +370,18 @@ export const adminOverview = query({
         principalAtomic: position.principalAtomic,
         returnRateBps: position.returnRateBps,
         frequency: position.frequency,
+        returnPeriods: position.returnPeriods ?? Math.max(INVESTMENT_POLICY.defaultReturnPeriods, position.returnCount + 1),
         status: position.status,
         totalReturnsAtomic: position.totalReturnsAtomic,
         returnCount: position.returnCount,
         startedAt: position.startedAt,
         nextReturnAt: position.nextReturnAt,
+        maturityAt: position.maturityAt ?? getReturnDueAt(
+          position.startedAt,
+          position.frequency,
+          position.returnPeriods ?? Math.max(INVESTMENT_POLICY.defaultReturnPeriods, position.returnCount + 1),
+        ),
+        principalReturnedAt: position.principalReturnedAt ?? null,
       })),
       recentReturns: returns.map((record, index) => ({
         id: record._id,

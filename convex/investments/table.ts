@@ -37,6 +37,8 @@ export const investmentProductsTable = defineTable({
   maximumInvestmentAtomic: v.string(),
   returnRateBps: v.number(),
   frequency: investmentFrequency,
+  returnPeriods: v.optional(v.number()),
+  offeringClosesAt: v.optional(v.number()),
   status: investmentProductStatus,
   createdBy: v.id('users'),
   updatedBy: v.id('users'),
@@ -62,16 +64,21 @@ export const investmentsTable = defineTable({
   principalAtomic: v.string(),
   returnRateBps: v.number(),
   frequency: investmentFrequency,
+  returnPeriods: v.optional(v.number()),
 
   status: investmentPositionStatus,
   startedAt: v.number(),
   nextReturnAt: v.number(),
+  maturityAt: v.optional(v.number()),
   lastReturnAt: v.optional(v.number()),
 
   totalReturnsAtomic: v.string(),
   returnCount: v.number(),
 
   principalLedgerTransactionId: v.optional(v.id('ledgerTransactions')),
+  principalReturnLedgerTransactionId: v.optional(v.id('ledgerTransactions')),
+  principalReturnedAt: v.optional(v.number()),
+  maturedAt: v.optional(v.number()),
 
   createdAt: v.number(),
   updatedAt: v.number(),

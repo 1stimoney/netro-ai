@@ -5,6 +5,8 @@ export const INVESTMENT_POLICY = {
   decimals: 2,
   maximumInvestmentAtomic: '1000000', // $10,000.00 per position
   maximumReturnRateBps: 10000, // 100.00% per cycle; sandbox guardrail
+  defaultReturnPeriods: 12,
+  maximumReturnPeriods: 365,
   maximumDescriptionLength: 1200,
   maximumDisclosureLength: 2000,
   maximumCatchUpPeriods: 12,
@@ -87,6 +89,7 @@ export function validateInvestmentTerms(input: {
   minimumInvestmentAtomic: string;
   maximumInvestmentAtomic: string;
   returnRateBps: number;
+  returnPeriods: number;
   status: 'draft' | 'active' | 'paused' | 'archived';
 }) {
   const minimum = parseAtomic(input.minimumInvestmentAtomic);
@@ -106,6 +109,14 @@ export function validateInvestmentTerms(input: {
     input.returnRateBps > INVESTMENT_POLICY.maximumReturnRateBps
   ) {
     throw new Error('Return rate is outside the supported range.');
+  }
+
+  if (
+    !Number.isSafeInteger(input.returnPeriods) ||
+    input.returnPeriods < 1 ||
+    input.returnPeriods > INVESTMENT_POLICY.maximumReturnPeriods
+  ) {
+    throw new Error(`Return duration must be between 1 and ${INVESTMENT_POLICY.maximumReturnPeriods} periods.`);
   }
 
   if (input.status === 'active') {

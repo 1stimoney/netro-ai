@@ -99,6 +99,7 @@ describe('Investment sample seeder', () => {
         product.status === 'draft' &&
         product.returnRateBps === 0 &&
         product.frequency === 'monthly' &&
+        product.returnPeriods === 12 &&
         product.minimumInvestmentAtomic === '1000' &&
         product.maximumInvestmentAtomic === '1000000',
       ),
@@ -123,6 +124,8 @@ describe('Investment sample seeder', () => {
       maximumInvestment: '10000.00',
       returnRatePercent: '1.50',
       frequency: 'daily',
+      returnPeriods: 12,
+      offeringClosesAt: null,
       status: 'active',
     });
 
@@ -151,6 +154,7 @@ describe('Investment sample seeder', () => {
       status: 'active',
       returnRateBps: 150,
       frequency: 'daily',
+      returnPeriods: 12,
     });
 
     const records = await t.run((ctx) =>

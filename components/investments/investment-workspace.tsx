@@ -336,8 +336,16 @@ export default function InvestmentWorkspace() {
                     <p className='mt-1 text-lg font-semibold tabular-nums'>${formatWalletAmount(product.minimumInvestmentAtomic, 2)}</p>
                     <p className='text-[10px] text-muted'>USD_TEST</p>
                   </div>
+                  <div className='rounded-xl bg-surface p-3'>
+                    <p className='text-[10px] text-muted'>Return duration</p>
+                    <p className='mt-1 text-lg font-semibold tabular-nums'>{product.returnPeriods}</p>
+                    <p className='text-[10px] capitalize text-muted'>{frequencyUnit(product.frequency)} periods</p>
+                  </div>
                 </div>
 
+                {product.offeringClosesAt !== null && (
+                  <p className='mt-3 text-[10px] text-muted'>Accepting new positions until {formatDate(product.offeringClosesAt)}.</p>
+                )}
                 <p className='mt-3 text-[10px] leading-relaxed text-muted'>{product.disclosure}</p>
 
                 <button
@@ -369,7 +377,7 @@ export default function InvestmentWorkspace() {
               <div className='min-w-0'>
                 <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-primary'>Investment request</p>
                 <h2 id='investment-dialog-title' className='mt-1 text-xl font-semibold tracking-tight'>{selectedProduct.name}</h2>
-                <p className='mt-1 text-xs text-muted'>Simulated return: {(selectedProduct.returnRateBps / 100).toFixed(2)}% per {frequencyUnit(selectedProduct.frequency)}</p>
+                <p className='mt-1 text-xs text-muted'>Simulated return: {(selectedProduct.returnRateBps / 100).toFixed(2)}% per {frequencyUnit(selectedProduct.frequency)} for {selectedProduct.returnPeriods} periods</p>
               </div>
               <button
                 type='button'
@@ -389,7 +397,7 @@ export default function InvestmentWorkspace() {
               <div className='rounded-2xl bg-surface p-3'>
                 <p className='text-[10px] text-muted'>Return schedule</p>
                 <p className='mt-1 text-base font-semibold capitalize'>{selectedProduct.frequency}</p>
-                <p className='text-[10px] text-muted'>per period</p>
+                <p className='text-[10px] text-muted'>{selectedProduct.returnPeriods} total periods</p>
               </div>
             </div>
 
@@ -442,7 +450,7 @@ export default function InvestmentWorkspace() {
             <div className='mt-5 rounded-2xl border border-border p-4'>
               <p className='text-xs font-semibold'>Before you confirm</p>
               <p className='mt-1 text-[11px] leading-relaxed text-muted'>
-                Your principal will be deducted from your available USD_TEST wallet balance. The return rate and frequency are fixed for this position. This is a development simulation, not a purchase of company shares or real-world assets.
+                Your principal will be deducted from your available USD_TEST wallet balance. The return rate, frequency and number of return periods are fixed for this position. At maturity, the final return and your original principal are credited to your wallet. This is a development simulation, not a purchase of company shares or real-world assets.
               </p>
             </div>
 
