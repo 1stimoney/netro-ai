@@ -219,6 +219,13 @@ describe('investment maturity settlement', () => {
     expect(settled.returns).toHaveLength(1);
     expect(settled.transactions).toHaveLength(4);
 
+    const activity = await investor.client.query(api.activity.list, {
+      category: 'distributions',
+      limit: 20,
+    });
+    expect(activity?.items.some((item) => item.id === `principal-return:${investmentId}`)).toBe(true);
+    expect(activity?.items.some((item) => item.title === 'Scheduled investment return')).toBe(true);
+
     const retry = await t.mutation(
       internal.investments.returns.processPosition,
       { investmentId },
