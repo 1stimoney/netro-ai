@@ -15,7 +15,7 @@ const statusLabels: Record<string, string> = {
   submitted: 'Submitted',
   under_review: 'Under review',
   more_information_required: 'More information required',
-  approved: 'Approval recorded',
+  approved: 'Approved',
   rejected: 'Rejected',
   withdrawn: 'Withdrawn',
 };
