@@ -307,3 +307,37 @@ export function parseExchangeRateUsdAtomic(rate: string): string {
 
   return atomic;
 }
+
+/**
+ * Reconcile the recorded crypto amount and USD-per-coin rate against the
+ * reserved USD request. Rounding tolerance is one cent.
+ */
+export function validatePayoutConversion(
+  usdAmountAtomic: string,
+  cryptoAmountAtomic: string,
+  cryptoDecimals: number,
+  exchangeRateUsdAtomic: string,
+): void {
+  if (!Number.isInteger(cryptoDecimals) || cryptoDecimals < 0 || cryptoDecimals > 18) {
+    throw new Error('The crypto payout precision is invalid.');
+  }
+
+  const requestedCents = parseAtomic(usdAmountAtomic);
+  const cryptoAmount = parseAtomic(cryptoAmountAtomic);
+  const exchangeRate = parseAtomic(exchangeRateUsdAtomic);
+
+  const scale = 10n ** BigInt(cryptoDecimals + 8);
+  const calculatedCents =
+    (cryptoAmount * exchangeRate * 100n + scale / 2n) / scale;
+
+  const difference =
+    calculatedCents >= requestedCents
+      ? calculatedCents - requestedCents
+      : requestedCents - calculatedCents;
+
+  if (difference > 1n) {
+    throw new Error(
+      'The recorded crypto amount and exchange rate do not reconcile to the requested USD amount.',
+    );
+  }
+}
