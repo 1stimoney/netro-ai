@@ -12,13 +12,12 @@ import {
   Bitcoin,
   CheckCircle2,
   Clock3,
-  Copy,
   ShieldCheck,
   Wallet,
-  XCircle,
 } from 'lucide-react';
 
 import { api } from '@/convex/_generated/api';
+import type { Id } from '@/convex/_generated/dataModel';
 import { formatWalletAmount } from '@/lib/wallet/format';
 
 import {
@@ -50,15 +49,28 @@ function requestKey() {
     .join('');
 }
 
+type WithdrawalHistoryItem = {
+  id: Id<'withdrawalRequests'>;
+  amountAtomic: string;
+  cryptoAsset: 'USDT' | 'BTC';
+  network: 'TRC20' | 'BITCOIN';
+  destinationAddress: string;
+  status: string;
+  payoutAmountAtomic: string | null;
+  payoutDecimals: number | null;
+  transactionHash: string | null;
+  adminReason: string | null;
+  createdAt: number;
+  updatedAt: number;
+};
+
 function WithdrawalHistory({
   requests,
   onCancel,
   cancellingId,
 }: {
-  requests: NonNullable<
-    ReturnType<typeof useQuery<typeof api.withdrawals.requests.current>>
-  >['requests'];
-  onCancel: (id: (typeof requests)[number]['id'], updatedAt: number) => void;
+  requests: WithdrawalHistoryItem[];
+  onCancel: (id: Id<'withdrawalRequests'>, updatedAt: number) => void;
   cancellingId: string | null;
 }) {
   if (requests.length === 0) {
@@ -143,7 +155,6 @@ function WithdrawalHistory({
           {request.status === 'pending' && (
             <LiquidButton
               variant='secondary'
-              size='sm'
               loading={cancellingId === request.id}
               loadingLabel='Cancelling...'
               disabled={cancellingId !== null}
@@ -252,7 +263,7 @@ export default function WithdrawalWorkspace() {
   }
 
   async function handleCancel(
-    withdrawalId: NonNullable<typeof history>['requests'][number]['id'],
+    withdrawalId: Id<'withdrawalRequests'>,
     expectedUpdatedAt: number,
   ) {
     if (inFlight.current) return;
