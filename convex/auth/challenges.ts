@@ -8,6 +8,7 @@ import {
   AUTH_POLICY,
   purposeValidator,
   assertAuthEmailAllowed,
+  assertRegistrationAllowed,
   normalizeEmail,
   isValidEmail,
   isValidOtp,
@@ -157,7 +158,11 @@ export const reserve = internalMutation({
   handler: async (ctx, args) => {
     const email = normalizeEmail(args.email);
 
-    assertAuthEmailAllowed(email);
+    if (args.purpose === 'register') {
+      assertRegistrationAllowed(email);
+    } else {
+      assertAuthEmailAllowed(email);
+    }
 
     if (
       !isValidEmail(email) ||
@@ -378,7 +383,11 @@ export const consume = internalMutation({
   handler: async (ctx, args) => {
     const email = normalizeEmail(args.email);
 
-    assertAuthEmailAllowed(email);
+    if (args.purpose === 'register') {
+      assertRegistrationAllowed(email);
+    } else {
+      assertAuthEmailAllowed(email);
+    }
 
     if (args.purpose === 'register' && args.developmentConsent !== true) {
       return {
