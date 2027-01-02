@@ -51,23 +51,14 @@ async function buildPayloadHash(amount: string, customerEmail: string, txRef: st
   );
 }
 
-type FlutterwaveProcessResult =
-  | {
-      status: 'succeeded';
-      credited: boolean;
-      duplicate: boolean;
-      depositId: Id<'flutterwaveDeposits'>;
-      ledgerTransactionId: Id<'ledgerTransactions'>;
-    }
-  | {
-      status: 'review_required';
-      credited: false;
-      duplicate: false;
-      depositId: Id<'flutterwaveDeposits'>;
-    }
-  | { status: 'succeeded'; duplicate: true }
-  | { status: 'failed'; duplicate: false }
-  | { status: 'pending'; transactionId: string };
+type FlutterwaveProcessResult = {
+  status: 'succeeded' | 'review_required' | 'failed' | 'pending';
+  credited?: boolean;
+  duplicate?: boolean;
+  depositId?: Id<'flutterwaveDeposits'>;
+  ledgerTransactionId?: Id<'ledgerTransactions'>;
+  transactionId?: string;
+};
 
 const POLICY = {
   minimumAmountAtomic: '100',
