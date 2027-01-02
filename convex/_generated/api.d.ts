@@ -28,6 +28,7 @@ import type * as kyc_document_actions from "../kyc/document_actions.js";
 import type * as kyc_documents from "../kyc/documents.js";
 import type * as kyc_eligibility from "../kyc/eligibility.js";
 import type * as kyc_policy from "../kyc/policy.js";
+import type * as kyc_review_policy from "../kyc/review_policy.js";
 import type * as kyc_selfie from "../kyc/selfie.js";
 import type * as kyc_selfie_actions from "../kyc/selfie_actions.js";
 import type * as kyc_submission from "../kyc/submission.js";
@@ -71,6 +72,7 @@ declare const fullApi: ApiFromModules<{
   "kyc/documents": typeof kyc_documents;
   "kyc/eligibility": typeof kyc_eligibility;
   "kyc/policy": typeof kyc_policy;
+  "kyc/review_policy": typeof kyc_review_policy;
   "kyc/selfie": typeof kyc_selfie;
   "kyc/selfie_actions": typeof kyc_selfie_actions;
   "kyc/submission": typeof kyc_submission;
