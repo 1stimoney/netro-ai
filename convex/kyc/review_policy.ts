@@ -9,10 +9,15 @@ export type KycReviewStatus =
   | 'rejected'
   | 'withdrawn';
 
+export type KycReviewTransitionStatus = Extract<
+  KycReviewStatus,
+  'under_review' | 'approved' | 'rejected'
+>;
+
 export function getKycReviewTransition(
   current: KycReviewStatus,
   action: KycReviewAction,
-): KycReviewStatus {
+): KycReviewTransitionStatus {
   if (action === 'start_review' && current === 'submitted') {
     return 'under_review';
   }
