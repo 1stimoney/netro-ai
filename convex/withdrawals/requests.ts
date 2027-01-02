@@ -24,7 +24,6 @@ import { readAccountGroup } from '../wallet/accounts';
 import {
   formatAtomicAmount,
   parseAtomic,
-  parseDisplayAmount,
 } from '../wallet/amounts';
 import {
   postLedgerTransaction,
@@ -35,6 +34,7 @@ import {
   canInvestorCancelWithdrawal,
   isAllowedWithdrawalTransition,
   isMockWithdrawalEnabled,
+  parseMinimumWithdrawalAmount,
   parseWithdrawalAmount,
   validateWithdrawalRequestKey,
   WITHDRAWAL_POLICY,
@@ -429,23 +429,13 @@ export const updateMinimum = mutation({
     let minimumAmountAtomic: string;
 
     try {
-      minimumAmountAtomic = parseDisplayAmount(
-        args.minimumAmount,
-        WITHDRAWAL_POLICY.decimals,
+      minimumAmountAtomic = parseMinimumWithdrawalAmount(args.minimumAmount);
+    } catch (validationError) {
+      fail(
+        validationError instanceof Error
+          ? validationError.message
+          : 'Enter a valid minimum withdrawal amount in USD.',
       );
-    } catch {
-      fail('Enter a valid minimum withdrawal amount in USD with up to two decimal places.');
-    }
-
-    if (parseAtomic(minimumAmountAtomic) < BigInt('1')) {
-      fail('The minimum withdrawal limit must be at least $0.01.');
-    }
-
-    if (
-      parseAtomic(minimumAmountAtomic) >
-      parseAtomic(WITHDRAWAL_POLICY.maximumAmountAtomic)
-    ) {
-      fail('The minimum withdrawal limit cannot exceed the $10,000.00 maximum.');
     }
 
     const now = Date.now();
