@@ -282,14 +282,14 @@ export default function WalletBalanceCard({
             </button>
           )}
 
-          <button
-            type='button'
-            disabled
+          <Link
+            href='/withdrawals'
+            prefetch={false}
             aria-describedby={noticeId}
-            className={disabledActionClass}>
+            className='flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-indigo-300 sm:text-sm'>
             <ArrowUpRight size={18} aria-hidden='true' />
             Withdraw
-          </button>
+          </Link>
         </div>
       </div>
 
