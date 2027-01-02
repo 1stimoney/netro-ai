@@ -18,7 +18,7 @@ import {
 import { KYC_POLICY } from '../kyc/policy';
 import { getKycEligibility } from '../kyc/eligibility';
 
-import { getUsdSandboxAsset } from '../wallet/usd';
+import { getUsdSandboxAsset, isUsdSandboxEnabled } from '../wallet/usd';
 import { readAccountGroup } from '../wallet/accounts';
 import { parseAtomic } from '../wallet/amounts';
 import { postLedgerTransaction } from '../wallet/ledger';
@@ -146,6 +146,11 @@ export const create = mutation({
 
   handler: async (ctx, args) => {
     const { user } = await requireInvestor(ctx);
+
+    if (!isUsdSandboxEnabled()) {
+      fail('The USD_TEST investment simulator is disabled.');
+    }
+
     validateRequestKey(args.requestKey);
 
     let amountAtomic: string;
