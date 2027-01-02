@@ -8,7 +8,7 @@ export const WITHDRAWAL_POLICY = {
   version: 2,
 
   environment: 'sandbox',
-  provider: 'manual',
+  provider: 'mock',
   payoutMethod: 'crypto_manual',
 
   currency: 'USD',
