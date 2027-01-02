@@ -45,7 +45,7 @@ export default function AdminWithdrawalSettings() {
 
     const value = minimumAmount.trim();
 
-    if (!/^\d{1,8}(?:\\.\d{1,2})?$/.test(value)) {
+    if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(value)) {
       setError('Enter a valid USD amount with up to two decimal places.');
       return;
     }
@@ -132,7 +132,7 @@ export default function AdminWithdrawalSettings() {
               value={minimumAmount}
               onChange={(event) => {
                 const next = event.target.value;
-                if (/^\d{0,8}(?:\\.\d{0,2})?$/.test(next)) {
+                if (/^\d{0,8}(?:\.\d{0,2})?$/.test(next)) {
                   setMinimumAmount(next);
                   setError('');
                 }
