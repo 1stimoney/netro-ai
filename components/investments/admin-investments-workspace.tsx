@@ -10,6 +10,7 @@ import {
   Cpu,
   Database,
   Layers3,
+  History,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -521,6 +522,39 @@ export default function AdminInvestmentsWorkspace() {
           <ShieldCheck size={12} aria-hidden='true' />
           Duplicate period credits are blocked by unique period references and ledger idempotency keys.
         </div>
+      </section>
+
+      <section className={cardClass}>
+        <div className='flex items-center gap-2'>
+          <History size={18} className='text-primary' aria-hidden='true' />
+          <h2 className='text-sm font-semibold'>Recent return credits</h2>
+        </div>
+        {overview.recentReturns.length === 0 ? (
+          <p className='mt-3 text-xs text-muted'>Scheduled investor return credits will appear here after the first due period.</p>
+        ) : (
+          <div className='mt-4 overflow-x-auto'>
+            <table className='w-full min-w-[640px] text-left text-xs'>
+              <thead className='text-[10px] text-muted'>
+                <tr>
+                  <th className='pb-3 pr-3 font-medium'>Investor</th>
+                  <th className='pb-3 pr-3 font-medium'>Investment</th>
+                  <th className='pb-3 pr-3 font-medium'>Return credited</th>
+                  <th className='pb-3 font-medium'>Period ended</th>
+                </tr>
+              </thead>
+              <tbody>
+                {overview.recentReturns.slice(0, 20).map((record) => (
+                  <tr key={record.id} className='border-t border-border'>
+                    <td className='py-3 pr-3'>{record.investorEmail}</td>
+                    <td className='py-3 pr-3'>{record.productName}</td>
+                    <td className='py-3 pr-3 font-semibold tabular-nums text-emerald-700'>+\u0024{formatWalletAmount(record.amountAtomic, 2)}</td>
+                    <td className='py-3'>{formatDate(record.periodEndAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </section>
   );
