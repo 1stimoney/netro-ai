@@ -1,10 +1,23 @@
 const encoder = new TextEncoder();
 
+/**
+ * Copy bytes into an owned ArrayBuffer.
+ *
+ * Newer TypeScript DOM definitions distinguish ArrayBuffer-backed typed
+ * arrays from views that may be backed by SharedArrayBuffer. Web Crypto
+ * BufferSource parameters require the former.
+ */
+function toArrayBuffer(value: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(value.byteLength);
+  new Uint8Array(buffer).set(value);
+  return buffer;
+}
+
 function fail(message: string): never {
   throw new Error(message);
 }
 
-function decodeHex(value: string, expectedBytes: number): Uint8Array {
+function decodeHex(value: string, expectedBytes: number): ArrayBuffer {
   if (
     value.length !== expectedBytes * 2 ||
     !/^[a-f0-9]+$/i.test(value)
@@ -21,12 +34,15 @@ function decodeHex(value: string, expectedBytes: number): Uint8Array {
     );
   }
 
-  return bytes;
+  return toArrayBuffer(bytes);
 }
 
 function encodeHex(value: ArrayBuffer | Uint8Array): string {
+  const bytes =
+    value instanceof ArrayBuffer ? new Uint8Array(value) : value;
+
   return Array.from(
-    value instanceof Uint8Array ? value : new Uint8Array(value),
+    bytes,
     (byte) => byte.toString(16).padStart(2, '0'),
   ).join('');
 }
@@ -80,14 +96,16 @@ function additionalData(input: {
   userId: string;
   countryCode: string;
   bankCode: string;
-}): Uint8Array {
-  return encoder.encode(
-    JSON.stringify([
-      'netro-beneficiary-account-v1',
-      input.userId,
-      input.countryCode,
-      input.bankCode,
-    ]),
+}): ArrayBuffer {
+  return toArrayBuffer(
+    encoder.encode(
+      JSON.stringify([
+        'netro-beneficiary-account-v1',
+        input.userId,
+        input.countryCode,
+        input.bankCode,
+      ]),
+    ),
   );
 }
 
@@ -105,7 +123,7 @@ export async function encryptBeneficiaryAccount(input: {
 }): Promise<EncryptedBeneficiaryAccount> {
   const keyVersion = activeKeyVersion();
   const key = await importEncryptionKey(keyVersion);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const iv = toArrayBuffer(crypto.getRandomValues(new Uint8Array(12)));
 
   const encrypted = await crypto.subtle.encrypt(
     {
@@ -115,7 +133,7 @@ export async function encryptBeneficiaryAccount(input: {
       tagLength: 128,
     },
     key,
-    encoder.encode(input.accountNumber),
+    toArrayBuffer(encoder.encode(input.accountNumber)),
   );
 
   return {
@@ -170,14 +188,16 @@ export async function fingerprintBeneficiaryAccount(input: {
 }): Promise<string> {
   const key = await importLookupKey();
 
-  const payload = encoder.encode(
-    JSON.stringify([
-      'netro-beneficiary-fingerprint-v1',
-      input.userId,
-      input.countryCode,
-      input.bankCode,
-      input.accountNumber,
-    ]),
+  const payload = toArrayBuffer(
+    encoder.encode(
+      JSON.stringify([
+        'netro-beneficiary-fingerprint-v1',
+        input.userId,
+        input.countryCode,
+        input.bankCode,
+        input.accountNumber,
+      ]),
+    ),
   );
 
   const digest = await crypto.subtle.sign('HMAC', key, payload);
