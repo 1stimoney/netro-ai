@@ -81,18 +81,18 @@ export default function PortfolioWorkspace() {
     {
       label: 'Active positions',
       value: String(activePositions.length),
-      description: \`\${positions.length} total position\${positions.length === 1 ? '' : 's'}\`,
+      description: `${positions.length} total position${positions.length === 1 ? '' : 's'}`,
       icon: Layers3,
     },
     {
       label: 'Active principal',
-      value: \`$\${formatWalletAmount(activePrincipal.toString(), 2)}\`,
+      value: `$${formatWalletAmount(activePrincipal.toString(), 2)}`,
       description: 'USD_TEST committed to active positions',
       icon: ChartNoAxesCombined,
     },
     {
       label: 'Returns credited',
-      value: \`$\${formatWalletAmount(totalReturns.toString(), 2)}\`,
+      value: `$${formatWalletAmount(totalReturns.toString(), 2)}`,
       description: 'Recorded return credits',
       icon: TrendingUp,
     },
@@ -190,7 +190,7 @@ export default function PortfolioWorkspace() {
                     <h3 className='mt-1 text-base font-semibold'>{position.name}</h3>
                     <p className='mt-1 text-[10px] text-muted'>Started {formatDate(position.startedAt)}</p>
                   </div>
-                  <span className={\`rounded-full px-3 py-1.5 text-[10px] font-semibold \${position.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-surface text-muted'}\`}>
+                  <span className={`rounded-full px-3 py-1.5 text-[10px] font-semibold ${position.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-surface text-muted'}`}>
                     {position.status}
                   </span>
                 </div>
@@ -198,7 +198,7 @@ export default function PortfolioWorkspace() {
                 <div className='mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4'>
                   <div>
                     <p className='text-[10px] text-muted'>Principal</p>
-                    <p className='mt-1 text-sm font-semibold tabular-nums'>\${formatWalletAmount(position.principalAtomic, 2)}</p>
+                    <p className='mt-1 text-sm font-semibold tabular-nums'>${formatWalletAmount(position.principalAtomic, 2)}</p>
                   </div>
                   <div>
                     <p className='text-[10px] text-muted'>Return rate</p>
@@ -206,7 +206,7 @@ export default function PortfolioWorkspace() {
                   </div>
                   <div>
                     <p className='text-[10px] text-muted'>Returns credited</p>
-                    <p className='mt-1 text-sm font-semibold tabular-nums'>\${formatWalletAmount(position.totalReturnsAtomic, 2)}</p>
+                    <p className='mt-1 text-sm font-semibold tabular-nums'>${formatWalletAmount(position.totalReturnsAtomic, 2)}</p>
                   </div>
                   <div>
                     <p className='text-[10px] text-muted'>{position.status === 'active' ? 'Next return due' : 'Last return'}</p>
@@ -224,7 +224,7 @@ export default function PortfolioWorkspace() {
         )}
       </section>
 
-      <section className={\`\${cardClass} space-y-4\`}>
+      <section className={`${cardClass} space-y-4`}>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div>
             <h2 className='text-xl font-semibold tracking-tight'>Return history</h2>
@@ -254,7 +254,7 @@ export default function PortfolioWorkspace() {
                     </p>
                   </div>
                   <p className='shrink-0 text-sm font-semibold tabular-nums text-emerald-700'>
-                    +\${formatWalletAmount(record.returnAmountAtomic, 2)}
+                    +${formatWalletAmount(record.returnAmountAtomic, 2)}
                   </p>
                 </div>
               );

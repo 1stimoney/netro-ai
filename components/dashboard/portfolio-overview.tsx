@@ -55,13 +55,13 @@ export default function PortfolioOverview() {
     },
     {
       label: 'Invested principal',
-      value: portfolio === undefined ? '—' : \`$\${formatWalletAmount(activePrincipal.toString(), 2)}\`,
+      value: portfolio === undefined ? '—' : `$${formatWalletAmount(activePrincipal.toString(), 2)}`,
       description: 'Active USD_TEST principal',
       icon: ChartNoAxesCombined,
     },
     {
       label: 'Returns credited',
-      value: portfolio === undefined ? '—' : \`$\${formatWalletAmount(returnsCredited.toString(), 2)}\`,
+      value: portfolio === undefined ? '—' : `$${formatWalletAmount(returnsCredited.toString(), 2)}`,
       description: 'Recorded simulated returns',
       icon: TrendingUp,
     },
