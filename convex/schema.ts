@@ -3,6 +3,7 @@ import { v } from 'convex/values';
 
 import { notificationsTable } from './notifications/table';
 import { personalDetailsTable } from './profile/table';
+import { profileActivityEventsTable } from './profile/activity_table';
 
 import {
   kycApplicationsTable,
@@ -215,6 +216,7 @@ export default defineSchema({
   /* PROFILE */
 
   personalDetails: personalDetailsTable,
+  profileActivityEvents: profileActivityEventsTable,
 
   /* KYC */
 

@@ -205,6 +205,16 @@ export const update = mutation({
       updatedAt: now,
     });
 
+    // Record only the fact and revision of the profile change. Never copy
+    // private identity or address fields into the activity feed.
+    await ctx.db.insert('profileActivityEvents', {
+      userId: user._id,
+      actorUserId: user._id,
+      event: 'profile_updated',
+      profileRevision: revision,
+      createdAt: now,
+    });
+
     return {
       ok: true,
 

@@ -19,6 +19,7 @@ const adminCategory = v.union(
   v.literal('investments'),
   v.literal('distributions'),
   v.literal('verification'),
+  v.literal('account'),
 );
 
 const MAX_ACTIVITY_LIMIT = 100;
@@ -128,6 +129,7 @@ export const list = query({
       applications,
       securityNotifications,
       beneficiaryEvents,
+      profileEvents,
     ] = await Promise.all([
       include('deposits')
         ? ctx.db.query('deposits')
@@ -170,6 +172,12 @@ export const list = query({
       include('account')
         ? ctx.db.query('withdrawalBeneficiaryEvents')
             .withIndex('by_user', (q) => q.eq('userId', user._id))
+            .order('desc')
+            .take(limit + 1)
+        : Promise.resolve([]),
+      include('account')
+        ? ctx.db.query('profileActivityEvents')
+            .withIndex('by_user_created_at', (q) => q.eq('userId', user._id))
             .order('desc')
             .take(limit + 1)
         : Promise.resolve([]),
@@ -332,6 +340,23 @@ export const list = query({
         });
       }
 
+      for (const event of profileEvents) {
+        items.push({
+          id: `profile:${event._id}`,
+          category: 'account',
+          title: 'Profile information updated',
+          description: `Personal profile revision ${event.profileRevision} saved. Private profile fields are not shown in activity.`,
+          timestamp: event.createdAt,
+          status: 'completed',
+          amountAtomic: null,
+          currency: null,
+          direction: 'neutral',
+          reference: event._id,
+          href: '/profile',
+          simulated: false,
+        });
+      }
+
       for (const event of beneficiaryEvents) {
         items.push({
           id: `beneficiary:${event._id}`,
@@ -385,7 +410,8 @@ export const list = query({
       returns.length > limit ||
       applications.length >= 10 ||
       securityNotifications.length > limit ||
-      beneficiaryEvents.length > limit;
+      beneficiaryEvents.length > limit ||
+      profileEvents.length > limit;
 
     return {
       items: items.slice(0, limit),
@@ -410,7 +436,7 @@ export const adminList = query({
     const include = (category: ActivityCategory) =>
       args.category === 'all' || args.category === category;
 
-    const [deposits, withdrawalEvents, positions, returns, kycEvents] =
+    const [deposits, withdrawalEvents, positions, returns, kycEvents, profileEvents] =
       await Promise.all([
         include('deposits')
           ? ctx.db.query('deposits').withIndex('by_created_at').order('desc').take(limit + 1)
@@ -426,6 +452,9 @@ export const adminList = query({
           : Promise.resolve([]),
         include('verification')
           ? ctx.db.query('kycReviewEvents').withIndex('by_created_at').order('desc').take(limit + 1)
+          : Promise.resolve([]),
+        include('account')
+          ? ctx.db.query('profileActivityEvents').withIndex('by_created_at').order('desc').take(limit + 1)
           : Promise.resolve([]),
       ]);
 
@@ -542,6 +571,28 @@ export const adminList = query({
     }));
     items.push(...returnItems);
 
+    const profileItems = await Promise.all(profileEvents.map(async (event) => {
+      const user = await ctx.db.get(event.userId);
+      const actor = await ctx.db.get(event.actorUserId);
+      return {
+        id: `profile:${event._id}`,
+        category: 'account' as const,
+        title: 'Investor profile updated',
+        description: `Profile revision ${event.profileRevision} saved. Private profile fields are excluded.`,
+        timestamp: event.createdAt,
+        status: 'completed',
+        amountAtomic: null,
+        currency: null,
+        direction: 'neutral' as const,
+        reference: event._id,
+        href: '/admin/investors',
+        simulated: false,
+        investor: user ? { name: investorName(user), email: user.email } : null,
+        actor: actor ? actor.email : null,
+      };
+    }));
+    items.push(...profileItems);
+
     const verificationItems = await Promise.all(kycEvents.map(async (event) => {
       const [application, actor] = await Promise.all([
         ctx.db.get(event.applicationId),
@@ -582,7 +633,8 @@ export const adminList = query({
         withdrawalEvents.length > limit ||
         positions.length > limit ||
         returns.length > limit ||
-        kycEvents.length > limit,
+        kycEvents.length > limit ||
+        profileEvents.length > limit,
       checkedAt: Date.now(),
     };
   },
