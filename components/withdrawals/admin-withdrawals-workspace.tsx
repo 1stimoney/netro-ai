@@ -399,6 +399,23 @@ function AdminWithdrawalCard({
         </div>
       )}
 
+      {(request.status === 'pending' ||
+        request.status === 'under_review' ||
+        request.status === 'approved') && (
+        <label className='mt-4 block'>
+          <span className='mb-1.5 block text-[11px] font-medium'>
+            Admin reason (required for rejection)
+          </span>
+          <textarea
+            rows={2}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            placeholder='Optional note or rejection reason...'
+            className='w-full rounded-xl border border-border px-3 py-2 text-xs outline-none focus:border-primary'
+          />
+        </label>
+      )}
+
       <div className='mt-5 flex flex-wrap gap-2'>
         {request.status === 'pending' && (
           <>
@@ -455,23 +472,6 @@ function AdminWithdrawalCard({
           </>
         )}
       </div>
-
-      {(request.status === 'pending' ||
-        request.status === 'under_review' ||
-        request.status === 'approved') && (
-        <label className='mt-4 block'>
-          <span className='mb-1.5 block text-[11px] font-medium'>
-            Admin reason (required for rejection)
-          </span>
-          <textarea
-            rows={2}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            placeholder='Optional note or rejection reason...'
-            className='w-full rounded-xl border border-border px-3 py-2 text-xs outline-none focus:border-primary'
-          />
-        </label>
-      )}
     </article>
   );
 }
