@@ -117,13 +117,13 @@ export function validateInvestmentTerms(input: {
   }
 }
 
-function addUtcMonth(timestamp: number): number {
+function addUtcMonthsFromAnchor(timestamp: number, months: number): number {
   const current = new Date(timestamp);
   const year = current.getUTCFullYear();
   const month = current.getUTCMonth();
   const day = current.getUTCDate();
 
-  const targetMonthStart = new Date(Date.UTC(year, month + 1, 1));
+  const targetMonthStart = new Date(Date.UTC(year, month + months, 1));
   const targetYear = targetMonthStart.getUTCFullYear();
   const targetMonth = targetMonthStart.getUTCMonth();
   const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
@@ -140,19 +140,41 @@ function addUtcMonth(timestamp: number): number {
   );
 }
 
+/** Calculate a due date from the original start to prevent month-end drift. */
+export function getReturnDueAt(
+  startedAt: number,
+  frequency: InvestmentFrequency,
+  periodNumber: number,
+): number {
+  if (
+    !Number.isFinite(startedAt) ||
+    startedAt <= 0 ||
+    !Number.isSafeInteger(periodNumber) ||
+    periodNumber < 1
+  ) {
+    throw new Error('Invalid return schedule reference.');
+  }
+
+  if (frequency === 'daily') {
+    return startedAt + periodNumber * 24 * 60 * 60 * 1000;
+  }
+
+  if (frequency === 'weekly') {
+    return startedAt + periodNumber * 7 * 24 * 60 * 60 * 1000;
+  }
+
+  if (frequency === 'monthly') {
+    return addUtcMonthsFromAnchor(startedAt, periodNumber);
+  }
+
+  throw new Error('Unsupported return frequency.');
+}
+
 export function addReturnInterval(
   timestamp: number,
   frequency: InvestmentFrequency,
 ): number {
-  if (!Number.isFinite(timestamp) || timestamp <= 0) {
-    throw new Error('Invalid return schedule timestamp.');
-  }
-
-  if (frequency === 'daily') return timestamp + 24 * 60 * 60 * 1000;
-  if (frequency === 'weekly') return timestamp + 7 * 24 * 60 * 60 * 1000;
-  if (frequency === 'monthly') return addUtcMonth(timestamp);
-
-  throw new Error('Unsupported return frequency.');
+  return getReturnDueAt(timestamp, frequency, 1);
 }
 
 export function buildReturnPeriodKey(
