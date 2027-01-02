@@ -175,7 +175,7 @@ export const list = query({
         ? ctx.db.query('kycApplications')
             .withIndex('by_user', (q) => q.eq('userId', user._id))
             .order('desc')
-            .take(11)
+            .take(10)
         : Promise.resolve([]),
       include('account')
         ? ctx.db.query('notifications')
@@ -318,7 +318,7 @@ export const list = query({
     }
 
     if (include('account')) {
-      for (const application of applications.slice(0, 10)) {
+      for (const application of applications) {
         const events = await ctx.db.query('kycReviewEvents')
           .withIndex('by_application', (q) => q.eq('applicationId', application._id))
           .order('desc')
@@ -430,7 +430,6 @@ export const list = query({
       positions.length > limit ||
       principalReturns.length > limit ||
       returns.length > limit ||
-      applications.length > 10 ||
       securityNotifications.length > limit ||
       beneficiaryEvents.length > limit ||
       profileEvents.length > limit;
@@ -516,7 +515,11 @@ export const adminList = query({
         id: `withdrawal-event:${event._id}`,
         category: 'withdrawals' as const,
         title: withdrawalEventTitle(event.event),
-        description: `${request.cryptoAsset} · ${request.network}${event.reason ? ` · ${event.reason}` : ''}`,
+        description: [
+          `${request.cryptoAsset} · ${request.network}`,
+          event.reason ?? null,
+          event.transactionHash ? `Transaction hash: ${event.transactionHash}` : null,
+        ].filter(Boolean).join(' · '),
         timestamp: event.createdAt,
         status: event.toStatus,
         amountAtomic: request.amountAtomic,
@@ -587,7 +590,9 @@ export const adminList = query({
         id: `investment-return:${record._id}`,
         category: 'distributions' as const,
         title: 'Scheduled investment return',
-        description: position?.productNameSnapshot ?? 'Investment product',
+        description: position
+          ? `${position.productNameSnapshot} · ${(record.returnRateBps / 100).toFixed(2)}% per ${record.frequency}`
+          : 'Investment product',
         timestamp: record.createdAt,
         status: 'completed',
         amountAtomic: record.returnAmountAtomic,
