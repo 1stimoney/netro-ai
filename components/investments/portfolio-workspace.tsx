@@ -235,9 +235,12 @@ export default function PortfolioWorkspace() {
             <h2 className='text-xl font-semibold tracking-tight'>Return history</h2>
             <p className='mt-1 text-xs text-muted'>Each scheduled credit recorded against your positions.</p>
           </div>
-          <div className='flex items-center gap-1.5 text-[10px] text-muted'>
-            <Clock3 size={13} aria-hidden='true' />
-            {portfolio.returns.length} recorded
+          <div className='flex items-center gap-3'>
+            <Link href='/activity' prefetch={false} className='text-[10px] font-semibold text-primary hover:text-primary-hover'>Full activity</Link>
+            <div className='flex items-center gap-1.5 text-[10px] text-muted'>
+              <Clock3 size={13} aria-hidden='true' />
+              {portfolio.returns.length} recorded
+            </div>
           </div>
         </div>
 

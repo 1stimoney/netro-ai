@@ -223,7 +223,9 @@ export const list = query({
         };
       }),
     );
-    items.push(...withdrawalItems.filter((item): item is NonNullable<typeof item> => item !== null));
+    for (const item of withdrawalItems) {
+      if (item) items.push(item);
+    }
 
     for (const position of positions) {
       if (include('investments')) {
@@ -282,7 +284,9 @@ export const list = query({
         };
       }),
     );
-    items.push(...returnItems.filter((item): item is NonNullable<typeof item> => item !== null));
+    for (const item of returnItems) {
+      if (item) items.push(item);
+    }
 
     if (include('account')) {
       for (const application of applications) {
@@ -491,7 +495,7 @@ export const adminList = query({
         investor: user ? { name: investorName(user), email: user.email } : null,
       };
     }));
-    items.push(...positionItems);
+    if (include('investments')) items.push(...positionItems);
 
     if (include('distributions')) {
       for (const position of positions) {
@@ -562,7 +566,9 @@ export const adminList = query({
         actor: actor ? actor.email : null,
       };
     }));
-    items.push(...verificationItems.filter((item): item is NonNullable<typeof item> => item !== null));
+    for (const item of verificationItems) {
+      if (item) items.push(item);
+    }
 
     items.sort((left, right) =>
       right.timestamp - left.timestamp || right.id.localeCompare(left.id),

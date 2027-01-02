@@ -42,6 +42,11 @@ export default async function AdminLayout({
               className='rounded-full px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-surface'>
               Investments
             </Link>
+            <Link
+              href='/admin/activity'
+              className='rounded-full px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-surface'>
+              Activity
+            </Link>
           </nav>
           <AdminTopbar />
         </div>

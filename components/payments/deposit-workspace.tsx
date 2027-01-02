@@ -302,10 +302,12 @@ function DepositHistory({
 }) {
   return (
     <section className={cardClass}>
-      <div className='flex items-center justify-between gap-3'>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
         <h2 className='text-lg font-semibold'>Recent deposits</h2>
-
-        <span className='text-xs text-muted'>Latest 30</span>
+        <div className='flex items-center gap-3'>
+          <Link href='/activity' prefetch={false} className='text-xs font-semibold text-primary hover:text-primary-hover'>Full activity</Link>
+          <span className='text-xs text-muted'>Latest 30</span>
+        </div>
       </div>
 
       {records === undefined ? (
