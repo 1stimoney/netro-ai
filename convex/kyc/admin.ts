@@ -199,8 +199,7 @@ export const adminList = query({
       .flat()
       .sort(
         (left, right) =>
-          (right.submittedAt ?? right.updatedAt) -
-          (left.submittedAt ?? left.updatedAt),
+          right.updatedAt - left.updatedAt,
       )
       .slice(0, ADMIN_QUEUE_LIMIT);
 
@@ -246,7 +245,13 @@ export const adminDetail = query({
     await requireAdmin(ctx);
 
     const application = await ctx.db.get(args.applicationId);
-    if (!application) return null;
+    if (
+      !application ||
+      application.status === 'draft' ||
+      application.status === 'withdrawn'
+    ) {
+      return null;
+    }
 
     const applicant = await ctx.db.get(application.userId);
     if (!applicant) return null;
