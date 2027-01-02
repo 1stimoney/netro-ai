@@ -436,7 +436,7 @@ export const adminReview = mutation({
       fail('This application changed. Refresh the review before continuing.');
     }
 
-    let toStatus: 'under_review' | 'approved' | 'rejected';
+    let toStatus: ReturnType<typeof getKycReviewTransition>;
 
     try {
       toStatus = getKycReviewTransition(
