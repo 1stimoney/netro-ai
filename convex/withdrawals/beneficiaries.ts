@@ -21,7 +21,6 @@ import { isMockWithdrawalEnabled } from './policy';
 import {
   BENEFICIARY_POLICY,
   accountHolderMatchesIdentity,
-  isBeneficiaryUsable,
   normalizeAccountHolderName,
   normalizeAccountNumber,
   normalizeBankCode,
