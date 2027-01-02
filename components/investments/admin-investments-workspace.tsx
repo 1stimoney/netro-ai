@@ -371,7 +371,7 @@ function InvestmentProductForm({
       </label>
 
       <div className='rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900'>
-        The rate is a simulated gross return per selected period, not an annual rate or guaranteed yield. Existing positions keep the rate and frequency accepted when they were opened.
+        The rate is a simulated gross return per selected period, not an annual rate or guaranteed yield. Existing positions keep the rate, frequency and return duration accepted when they were opened.
       </div>
 
       {error && (

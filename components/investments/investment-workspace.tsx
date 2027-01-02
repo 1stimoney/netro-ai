@@ -351,10 +351,10 @@ export default function InvestmentWorkspace() {
                 <button
                   type='button'
                   onClick={() => selectProduct(product.id)}
-                  disabled={!walletReady || !kycApproved}
+                  disabled={!walletReady || !kycApproved || (product.offeringClosesAt !== null && product.offeringClosesAt <= Date.now())}
                   className='mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50'>
                   <Sparkles size={15} aria-hidden='true' />
-                  Invest in this opportunity
+                  {product.offeringClosesAt !== null && product.offeringClosesAt <= Date.now() ? 'Offering closed' : 'Invest in this opportunity'}
                 </button>
               </article>
             ))}
