@@ -7,7 +7,6 @@ import {
   ArrowUpRight,
   ChartNoAxesCombined,
   History,
-  LockKeyhole,
 } from 'lucide-react';
 
 /* ========================================
@@ -17,15 +16,15 @@ import {
 const actions = [
   {
     label: 'Deposit',
-    description: 'Unavailable',
+    description: 'Add funds to your wallet',
     icon: ArrowDownLeft,
-    href: null,
+    href: '/wallet/deposit',
   },
   {
     label: 'Withdraw',
-    description: 'Unavailable',
+    description: 'Request a crypto payout',
     icon: ArrowUpRight,
-    href: null,
+    href: '/withdrawals',
   },
   {
     label: 'Invest',
@@ -89,7 +88,7 @@ export default function QuickActions() {
         '>
         {actions.map((action) => {
           const Icon = action.icon;
-          const available = action.href !== null;
+          const available = true;
 
           const content = (
             <>
@@ -115,19 +114,7 @@ export default function QuickActions() {
                 `}>
                 <Icon size={24} strokeWidth={1.7} aria-hidden='true' />
 
-                {!available && (
-                  <span
-                    className='
-                      absolute -bottom-1 -right-1
-                      flex size-[18px]
-                      items-center justify-center
-                      rounded-full border-2
-                      border-white bg-gray-200
-                      text-gray-500
-                    '>
-                    <LockKeyhole size={9} strokeWidth={2} aria-hidden='true' />
-                  </span>
-                )}
+
               </div>
 
               <div className='min-w-0'>
@@ -175,40 +162,11 @@ export default function QuickActions() {
             );
           }
 
-          return (
-            <button
-              key={action.label}
-              type='button'
-              disabled
-              aria-describedby='quick-actions-notice'
-              className={`
-                ${baseClassName}
-                cursor-not-allowed
-                bg-surface/70
-              `}>
-              {content}
-            </button>
-          );
+          return null;
+
         })}
       </div>
 
-      {/* SERVICE AVAILABILITY */}
-
-      <p
-        id='quick-actions-notice'
-        className='
-          mt-4 flex items-start gap-2
-          text-[11px] leading-relaxed
-          text-muted
-        '>
-        <LockKeyhole
-          size={13}
-          strokeWidth={1.7}
-          aria-hidden='true'
-          className='mt-0.5 shrink-0'
-        />
-        Deposit and withdrawal services are not enabled yet.
-      </p>
     </section>
   );
 }
