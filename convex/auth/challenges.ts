@@ -572,6 +572,7 @@ export const consume = internalMutation({
         ok: true,
         purpose: 'register',
         userId,
+        role: 'investor' as const,
         accountCreated: true,
 
         sessionId: session.sessionId,
@@ -586,7 +587,9 @@ export const consume = internalMutation({
     if (
       !existingUser ||
       existingUser.status !== 'active' ||
-      existingUser.role !== 'investor'
+      (existingUser.role !== 'investor' &&
+        existingUser.role !== 'admin' &&
+        existingUser.role !== 'super_admin')
     ) {
       return {
         ok: false,
@@ -605,6 +608,7 @@ export const consume = internalMutation({
       ok: true,
       purpose: 'login',
       userId: existingUser._id,
+      role: existingUser.role,
       accountCreated: false,
 
       sessionId: session.sessionId,

@@ -139,3 +139,40 @@ export const upload = action({
     });
   },
 });
+
+
+/* ========================================
+   AUTHENTICATED ADMIN EVIDENCE READ
+======================================== */
+
+export const read = action({
+  args: {
+    applicationId: v.id('kycApplications'),
+    documentId: v.id('kycDocuments'),
+  },
+
+  handler: async (ctx, args): Promise<ArrayBuffer | null> => {
+    const authorized = await ctx.runQuery(
+      internal.kyc.admin.authorizeDocumentRead,
+      args,
+    );
+
+    if (!authorized || authorized.contentType !== 'image/jpeg') {
+      return null;
+    }
+
+    const file = await ctx.storage.get(authorized.storageId);
+
+    if (
+      !file ||
+      file.type !== 'image/jpeg' ||
+      file.size !== authorized.sizeBytes ||
+      file.size <= 0 ||
+      file.size > MAX_BYTES
+    ) {
+      return null;
+    }
+
+    return await file.arrayBuffer();
+  },
+});

@@ -97,3 +97,41 @@ export async function recordSessionRevocationNotification(
     createdAt: now,
   });
 }
+
+
+// Administrator KYC review notifications.
+
+export async function recordKycReviewNotification(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  applicationId: Id<'kycApplications'>,
+  status: 'under_review' | 'approved' | 'rejected',
+  reason: string | undefined,
+  now: number,
+) {
+  const messages = {
+    under_review: {
+      title: 'Identity verification under review',
+      message: 'Your identity verification application is now being reviewed by the Netro AI team.',
+    },
+    approved: {
+      title: 'Identity verification approved',
+      message: 'Your identity verification has been approved. You can now request crypto withdrawals if your USD wallet is active.',
+    },
+    rejected: {
+      title: 'Identity verification not approved',
+      message: reason
+        ? `Your identity verification was not approved. Reviewer note: ${reason}`
+        : 'Your identity verification was not approved. Review your verification workspace for the next steps.',
+    },
+  } as const;
+
+  return await createNotification(ctx, {
+    userId,
+    category: 'platform',
+    title: messages[status].title,
+    message: messages[status].message,
+    eventKey: `kyc-review:${applicationId}:${status}:${now}`,
+    createdAt: now,
+  });
+}

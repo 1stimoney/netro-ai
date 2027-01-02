@@ -71,10 +71,6 @@ const authContent = {
   },
 };
 
-/* TEMPORARY POST-AUTHENTICATION DESTINATION */
-
-const AUTH_SUCCESS_PATH = '/dashboard';
-
 /* ========================================
    AUTHENTICATION TYPES
 ======================================== */
@@ -306,7 +302,7 @@ export default function AuthForm({ mode, enabled }: AuthFormProps) {
     let navigating = false;
 
     try {
-      await verifyOtp(
+      const authenticated = await verifyOtp(
         email,
         mode,
         challenge.challengeId,
@@ -316,10 +312,14 @@ export default function AuthForm({ mode, enabled }: AuthFormProps) {
 
       setCode('');
 
-      // The server has established the
-      // HttpOnly session cookie.
+      // The server has established the HttpOnly session cookie.
+      // Investor and administrator accounts have separate workspaces.
 
-      window.location.replace(AUTH_SUCCESS_PATH);
+      window.location.replace(
+        authenticated.role === 'investor'
+          ? '/dashboard'
+          : '/admin/withdrawals',
+      );
 
       navigating = true;
     } catch (err) {

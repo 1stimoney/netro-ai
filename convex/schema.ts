@@ -32,6 +32,24 @@ import {
   settlementReconciliationsTable,
 } from './payments/settlement_table';
 
+import {
+  withdrawalBeneficiariesTable,
+  withdrawalBeneficiaryEventsTable,
+} from './withdrawals/table';
+
+import {
+  withdrawalRequestsTable,
+  withdrawalRequestEventsTable,
+} from './withdrawals/requests_table';
+
+import { withdrawalSettingsTable } from './withdrawals/settings_table';
+
+import {
+  investmentProductsTable,
+  investmentsTable,
+  investmentReturnsTable,
+} from './investments/table';
+
 export const userRole = v.union(
   v.literal('investor'),
   v.literal('admin'),
@@ -219,6 +237,19 @@ export default defineSchema({
   /* SETTLEMENT */
 
   mockSettlementStatements: mockSettlementStatementsTable,
-
   settlementReconciliations: settlementReconciliationsTable,
+
+  /* WITHDRAWALS */
+
+  withdrawalBeneficiaries: withdrawalBeneficiariesTable,
+  withdrawalBeneficiaryEvents: withdrawalBeneficiaryEventsTable,
+  withdrawalRequests: withdrawalRequestsTable,
+  withdrawalRequestEvents: withdrawalRequestEventsTable,
+  withdrawalSettings: withdrawalSettingsTable,
+
+  /* INVESTMENTS */
+
+  investmentProducts: investmentProductsTable,
+  investments: investmentsTable,
+  investmentReturns: investmentReturnsTable,
 });

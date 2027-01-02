@@ -177,12 +177,23 @@ export async function POST(request: NextRequest) {
         throw new Error('Invalid session expiration.');
       }
 
+      /* VALIDATE THE AUTHENTICATED ACCOUNT ROLE */
+
+      if (
+        result.role !== 'investor' &&
+        result.role !== 'admin' &&
+        result.role !== 'super_admin'
+      ) {
+        throw new Error('Invalid authenticated account role.');
+      }
+
       /* CREATE AUTHENTICATION RESPONSE */
 
       const response = reply({
         ok: true,
 
         accountCreated: result.accountCreated === true,
+        role: result.role,
       });
 
       /* SECURE BROWSER COOKIE */

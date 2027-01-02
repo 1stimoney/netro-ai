@@ -22,4 +22,15 @@ crons.interval(
   {},
 );
 
+/* INVESTMENT RETURN ACCRUAL */
+
+crons.interval(
+  'process-due-investment-returns',
+  {
+    minutes: 15,
+  },
+  internal.investments.return_scheduler.run,
+  {},
+);
+
 export default crons;

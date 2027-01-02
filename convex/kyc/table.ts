@@ -60,6 +60,7 @@ export const kycApplicationsTable = defineTable({
   submittedAt: v.optional(v.number()),
   reviewedAt: v.optional(v.number()),
   reviewedBy: v.optional(v.id('users')),
+  reviewReason: v.optional(v.string()),
 })
   .index('by_user', ['userId'])
   .index('by_user_status', ['userId', 'status'])
