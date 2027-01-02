@@ -42,6 +42,8 @@ import {
   withdrawalRequestEventsTable,
 } from './withdrawals/requests_table';
 
+import { withdrawalSettingsTable } from './withdrawals/settings_table';
+
 export const userRole = v.union(
   v.literal('investor'),
   v.literal('admin'),
@@ -237,4 +239,5 @@ export default defineSchema({
   withdrawalBeneficiaryEvents: withdrawalBeneficiaryEventsTable,
   withdrawalRequests: withdrawalRequestsTable,
   withdrawalRequestEvents: withdrawalRequestEventsTable,
+  withdrawalSettings: withdrawalSettingsTable,
 });
