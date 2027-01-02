@@ -63,7 +63,7 @@ export const processPosition = internalMutation({
       return { processed: 0, skipped: true as const };
     }
 
-    let position = await ctx.db.get(args.investmentId);
+    const position = await ctx.db.get(args.investmentId);
 
     if (!position || position.status !== 'active') {
       return { processed: 0, skipped: true as const };
