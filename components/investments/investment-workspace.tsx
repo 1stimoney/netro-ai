@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useMutation, useQuery } from 'convex/react';
 import { ConvexError } from 'convex/values';
@@ -71,6 +71,7 @@ export default function InvestmentWorkspace() {
   const [amount, setAmount] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const inFlight = useRef(false);
 
   const selectedProduct =
     catalogue?.products.find((product) => product.id === selectedProductId) ??
@@ -114,10 +115,18 @@ export default function InvestmentWorkspace() {
   }
 
   async function handleInvest() {
-    if (pending || !selectedProduct || !amountValid || !walletReady || !kycApproved) {
+    if (
+      inFlight.current ||
+      pending ||
+      !selectedProduct ||
+      !amountValid ||
+      !walletReady ||
+      !kycApproved
+    ) {
       return;
     }
 
+    inFlight.current = true;
     setPending(true);
     setError('');
 
@@ -146,6 +155,7 @@ export default function InvestmentWorkspace() {
         durationMs: 6500,
       });
     } finally {
+      inFlight.current = false;
       setPending(false);
     }
   }
