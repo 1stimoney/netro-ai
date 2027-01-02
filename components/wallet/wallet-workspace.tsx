@@ -76,7 +76,7 @@ function WalletActivityPreview({ response }: { response: WalletActivityResponse 
   return (
     <div className='mt-3 divide-y divide-border/70'>
       {records.map((item: WalletActivityItem) => {
-        const amount = item.amountAtomic === null ? null : `${item.direction === 'credit' ? '+' : item.direction === 'debit' ? '−' : ''}${formatWalletAmount(item.amountAtomic, 2)}`;
+        const amount = item.amountAtomic === null ? null : `${item.direction === 'credit' ? '+' : item.direction === 'debit' ? '−' : ''}$${formatWalletAmount(item.amountAtomic, 2)}`;
         return (
           <div key={item.id} className='flex items-center gap-3 py-3'>
             <div className='flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary'>
