@@ -134,6 +134,7 @@ export const list = query({
       deposits,
       withdrawalEvents,
       positions,
+      principalReturns,
       returns,
       applications,
       securityNotifications,
@@ -152,9 +153,15 @@ export const list = query({
             .order('desc')
             .take(limit + 1)
         : Promise.resolve([]),
-      include('investments') || include('distributions')
+      include('investments')
         ? ctx.db.query('investments')
             .withIndex('by_user_created_at', (q) => q.eq('userId', user._id))
+            .order('desc')
+            .take(limit + 1)
+        : Promise.resolve([]),
+      include('distributions')
+        ? ctx.db.query('investments')
+            .withIndex('by_user_principal_returned_at', (q) => q.eq('userId', user._id).gt('principalReturnedAt', 0))
             .order('desc')
             .take(limit + 1)
         : Promise.resolve([]),
@@ -204,7 +211,7 @@ export const list = query({
           : deposit.status === 'succeeded'
             ? 'Payment simulation succeeded; wallet credit is awaiting reconciliation.'
             : 'Simulated card deposit request.',
-        timestamp: deposit.resolvedAt ?? deposit.createdAt,
+        timestamp: deposit.createdAt,
         status: deposit.ledgerCredited ? 'completed' : deposit.status === 'succeeded' ? 'pending' : deposit.status,
         amountAtomic: deposit.amountAtomic,
         currency: deposit.currency,
@@ -265,22 +272,24 @@ export const list = query({
         });
       }
 
-      if (include('distributions') && position.principalReturnedAt !== undefined) {
-        items.push({
-          id: `principal-return:${position._id}`,
-          category: 'distributions',
-          title: 'Original principal returned',
-          description: `${position.productNameSnapshot} · maturity settlement`,
-          timestamp: position.principalReturnedAt,
-          status: 'completed',
-          amountAtomic: position.principalAtomic,
-          currency: 'USD',
-          direction: 'credit',
-          reference: position._id,
-          href: '/portfolio',
-          simulated: true,
-        });
-      }
+    }
+
+    for (const position of principalReturns) {
+      if (position.principalReturnedAt === undefined) continue;
+      items.push({
+        id: `principal-return:${position._id}`,
+        category: 'distributions',
+        title: 'Original principal returned',
+        description: `${position.productNameSnapshot} · maturity settlement`,
+        timestamp: position.principalReturnedAt,
+        status: 'completed',
+        amountAtomic: position.principalAtomic,
+        currency: 'USD',
+        direction: 'credit',
+        reference: position._id,
+        href: '/portfolio',
+        simulated: true,
+      });
     }
 
     const returnItems = await Promise.all(
@@ -419,6 +428,7 @@ export const list = query({
       deposits.length > limit ||
       withdrawalEvents.length > limit ||
       positions.length > limit ||
+      principalReturns.length > limit ||
       returns.length > limit ||
       applications.length > 10 ||
       securityNotifications.length > limit ||
@@ -448,7 +458,7 @@ export const adminList = query({
     const include = (category: ActivityCategory) =>
       args.category === 'all' || args.category === category;
 
-    const [deposits, withdrawalEvents, positions, returns, kycEvents, profileEvents] =
+    const [deposits, withdrawalEvents, positions, principalReturns, returns, kycEvents, profileEvents] =
       await Promise.all([
         include('deposits')
           ? ctx.db.query('deposits').withIndex('by_created_at').order('desc').take(limit + 1)
@@ -456,8 +466,11 @@ export const adminList = query({
         include('withdrawals')
           ? ctx.db.query('withdrawalRequestEvents').withIndex('by_created_at').order('desc').take(limit + 1)
           : Promise.resolve([]),
-        include('investments') || include('distributions')
+        include('investments')
           ? ctx.db.query('investments').withIndex('by_created_at').order('desc').take(limit + 1)
+          : Promise.resolve([]),
+        include('distributions')
+          ? ctx.db.query('investments').withIndex('by_principal_returned_at', (q) => q.gt('principalReturnedAt', 0)).order('desc').take(limit + 1)
           : Promise.resolve([]),
         include('distributions')
           ? ctx.db.query('investmentReturns').withIndex('by_created_at').order('desc').take(limit + 1)
@@ -481,7 +494,7 @@ export const adminList = query({
         description: deposit.ledgerCredited
           ? 'Simulated card deposit credited.'
           : `Simulated card deposit · ${deposit.status}`,
-        timestamp: deposit.resolvedAt ?? deposit.createdAt,
+        timestamp: deposit.createdAt,
         status: deposit.ledgerCredited ? 'completed' : deposit.status === 'succeeded' ? 'pending' : deposit.status,
         amountAtomic: deposit.amountAtomic,
         currency: deposit.currency,
@@ -544,7 +557,7 @@ export const adminList = query({
     if (include('investments')) items.push(...positionItems);
 
     if (include('distributions')) {
-      for (const position of positions) {
+      for (const position of principalReturns) {
         if (position.principalReturnedAt === undefined) continue;
         const user = await ctx.db.get(position.userId);
         items.push({
@@ -651,6 +664,7 @@ export const adminList = query({
         deposits.length > limit ||
         withdrawalEvents.length > limit ||
         positions.length > limit ||
+        principalReturns.length > limit ||
         returns.length > limit ||
         kycEvents.length > limit ||
         profileEvents.length > limit,

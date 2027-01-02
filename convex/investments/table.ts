@@ -88,6 +88,8 @@ export const investmentsTable = defineTable({
   .index('by_user_request_key', ['userId', 'requestKey'])
   .index('by_user_created_at', ['userId', 'createdAt'])
   .index('by_user_status', ['userId', 'status'])
+  .index('by_user_principal_returned_at', ['userId', 'principalReturnedAt'])
+  .index('by_principal_returned_at', ['principalReturnedAt'])
   .index('by_status_next_return_at', ['status', 'nextReturnAt'])
   .index('by_product', ['productId'])
   .index('by_created_at', ['createdAt']);
