@@ -7,10 +7,8 @@ import { ConvexError } from 'convex/values';
 
 import {
   ArrowUpRight,
-  Bitcoin,
   CheckCircle2,
   Clock3,
-  RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
 
