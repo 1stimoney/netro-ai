@@ -5,6 +5,7 @@ import { convexTest } from 'convex-test';
 
 import schema from '../convex/schema';
 import { api } from '../convex/_generated/api';
+import type { Id } from '../convex/_generated/dataModel';
 
 const modules = import.meta.glob([
   '../convex/**/*.{ts,js}',
@@ -70,14 +71,14 @@ async function seedUser(
 
 async function seedDeposit(
   t: TestContext,
-  userId: string,
-  assetId: import('../convex/_generated/dataModel').Id<'walletAssets'>,
+  userId: Id<'users'>,
+  assetId: Id<'walletAssets'>,
   tokenCharacter: string,
 ) {
   return await t.run(async (ctx) => {
     const now = Date.now();
     const walletId = await ctx.db.insert('wallets', {
-      userId: userId as import('../convex/_generated/dataModel').Id<'users'>,
+      userId,
       status: 'active',
       createdAt: now,
       updatedAt: now,
@@ -85,7 +86,7 @@ async function seedDeposit(
     const requestKey = tokenCharacter.repeat(32);
     const reference = `dep_${userId}_${requestKey}`;
     return await ctx.db.insert('deposits', {
-      userId: userId as import('../convex/_generated/dataModel').Id<'users'>,
+      userId,
       walletId,
       assetId,
       requestKey,
@@ -189,6 +190,6 @@ describe('activity feed', () => {
       limit: 30,
     });
     expect(adminFeed?.items.some((item) => item.category === 'deposits')).toBe(true);
-    expect(adminFeed?.items.some((item) => item.investor?.email === investor.userId)).toBe(false);
+    expect(adminFeed?.items.some((item) => item.investor?.email === 'investor@example.invalid')).toBe(true);
   });
 });
