@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useMutation, useQuery } from 'convex/react';
 import { ConvexError } from 'convex/values';
@@ -353,9 +354,9 @@ export default function InvestmentWorkspace() {
         )}
       </section>
 
-      {selectedProduct && (
+      {selectedProduct && typeof document !== 'undefined' && createPortal(
         <div
-          className='fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-sm sm:items-center sm:p-5'
+          className='fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm sm:p-6'
           onClick={(event) => {
             if (event.target === event.currentTarget) closeInvestmentDialog();
           }}>
@@ -363,7 +364,7 @@ export default function InvestmentWorkspace() {
             role='dialog'
             aria-modal='true'
             aria-labelledby='investment-dialog-title'
-            className='netro-reveal max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-[28px] border border-white/70 bg-white p-5 shadow-2xl sm:rounded-[28px] sm:p-7'>
+            className='netro-reveal my-auto max-h-[min(92dvh,900px)] w-full max-w-xl overflow-y-auto rounded-[28px] border border-white/70 bg-white p-5 shadow-2xl sm:p-7'>
             <div className='flex items-start justify-between gap-4'>
               <div className='min-w-0'>
                 <p className='text-[10px] font-semibold uppercase tracking-[0.12em] text-primary'>Investment request</p>
@@ -463,7 +464,8 @@ export default function InvestmentWorkspace() {
               </LiquidButton>
             </div>
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
       <section className={cardClass}>
         <div className='flex flex-wrap items-center justify-between gap-4'>

@@ -7,7 +7,7 @@ import FlutterwaveDepositWorkspace from '@/components/payments/flutterwave-depos
 export const metadata: Metadata = {
   title: 'Deposit funds',
 
-  description: 'Make USD deposits through Flutterwave Inline.',
+  description: 'Make secure USD card deposits.',
 
   robots: {
     index: false,

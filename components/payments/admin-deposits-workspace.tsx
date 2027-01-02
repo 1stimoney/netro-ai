@@ -75,7 +75,7 @@ export default function AdminDepositsWorkspace() {
           Deposit management.
         </h1>
         <p className='mt-2 max-w-2xl text-sm leading-relaxed text-muted'>
-          Monitor Flutterwave USD checkout attempts, server verification and simulated ledger credits.
+          Monitor USD card deposits, server verification and simulated ledger credits.
         </p>
       </header>
 
@@ -103,7 +103,7 @@ export default function AdminDepositsWorkspace() {
       <section className='rounded-[26px] border border-border bg-white p-5 sm:p-7'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div>
-            <h2 className='text-lg font-semibold'>Flutterwave deposits</h2>
+            <h2 className='text-lg font-semibold'>Card deposits</h2>
             <p className='mt-1 text-xs text-muted'>
               {credited} of these recent records have a ledger credit.
             </p>
@@ -137,7 +137,7 @@ export default function AdminDepositsWorkspace() {
               type='activity'
               size='compact'
               title='No deposits recorded'
-              description='Flutterwave payment attempts will appear here.'
+              description='Card payment attempts will appear here.'
             />
           </div>
         ) : (
@@ -171,7 +171,7 @@ export default function AdminDepositsWorkspace() {
                     <p className='mt-1 font-medium'>{formatDate(deposit.createdAt)}</p>
                   </div>
                   <div>
-                    <p className='text-muted'>Flutterwave transaction</p>
+                    <p className='text-muted'>Provider transaction</p>
                     <p className='mt-1 break-all font-mono text-[11px]'>
                       {deposit.providerTransactionId ?? 'Not verified'}
                     </p>
@@ -198,8 +198,8 @@ export default function AdminDepositsWorkspace() {
                     <input
                       type='text'
                       inputMode='numeric'
-                      aria-label={'Flutterwave transaction ID for ' + deposit.txRef}
-                      placeholder='Enter Flutterwave transaction ID'
+                      aria-label={'Provider transaction ID for ' + deposit.txRef}
+                      placeholder='Enter Provider transaction ID'
                       value={transactionIds[deposit.id] ?? deposit.providerTransactionId ?? ''}
                       onChange={(event) =>
                         setTransactionIds((current) => ({
@@ -231,7 +231,7 @@ export default function AdminDepositsWorkspace() {
                           .finally(() => setBusyId(null));
                       }}
                       className='rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50'>
-                      {busyId === deposit.id ? 'Queuing…' : 'Reverify with Flutterwave'}
+                      {busyId === deposit.id ? 'Queuing…' : 'Verify payment'}
                     </button>
                   </div>
                 )}

@@ -100,16 +100,16 @@ function disabledReason() {
     return 'Live payments are disabled until production authentication, a separate real-USD ledger and USD settlement configuration are enabled.';
   }
   if (process.env.PAYMENT_PROVIDER !== 'flutterwave') {
-    return 'Set PAYMENT_PROVIDER to flutterwave to enable Flutterwave checkout.';
+    return 'Configure the card payment provider to enable deposits.';
   }
   if (!process.env.FLW_PUBLIC_KEY?.startsWith('FLWPUBK_TEST-')) {
-    return 'A Flutterwave test public key is not configured.';
+    return 'The test payment public key is not configured.';
   }
   if (!process.env.FLW_SECRET_KEY?.startsWith('FLWSECK_TEST-')) {
-    return 'A Flutterwave test secret key is not configured.';
+    return 'The test payment secret key is not configured.';
   }
   if (!process.env.FLW_SECRET_HASH) {
-    return 'The Flutterwave webhook secret hash is not configured.';
+    return 'The payment webhook secret hash is not configured.';
   }
   if (
     process.env.AUTH_SESSION_PREVIEW_ENABLED !== 'true' ||
@@ -120,7 +120,7 @@ function disabledReason() {
   ) {
     return 'The required sandbox wallet and payment environment flags are not enabled.';
   }
-  return 'Flutterwave sandbox checkout is unavailable.';
+  return 'Sandbox card checkout is unavailable.';
 }
 
 function parseDepositAmount(value: string) {
@@ -136,7 +136,7 @@ function parseDepositAmount(value: string) {
     amount < parseAtomic(POLICY.minimumAmountAtomic) ||
     amount > parseAtomic(POLICY.maximumAmountAtomic)
   ) {
-    fail('Flutterwave deposits must be between $1.00 and $10,000.00.');
+    fail('Deposits must be between $1.00 and $10,000.00.');
   }
   return amountAtomic;
 }

@@ -125,7 +125,7 @@ function DepositHistory({
         <LiquidEmpty
           type='activity'
           size='compact'
-          title='No Flutterwave deposits yet'
+          title='No card deposits yet'
           description='Your completed and pending deposit attempts will appear here.'
         />
       ) : (
@@ -180,11 +180,11 @@ function DepositDetails({ deposit }: { deposit: Deposit }) {
         </p>
         <p className='mt-2 text-xs leading-relaxed text-muted'>
           {deposit.ledgerCredited
-            ? 'Flutterwave verified the USD transaction and the amount was credited to your simulated USD wallet.'
+            ? 'The payment provider verified the USD transaction and the amount was credited to your simulated USD wallet.'
             : deposit.status === 'review_required'
               ? 'Payment was received but could not be credited automatically. The operations team must review it.'
               : deposit.status === 'pending'
-                ? 'Waiting for Flutterwave confirmation. A verified webhook or server-side verification will update this status.'
+                ? 'Waiting for payment confirmation. A verified webhook or server-side verification will update this status.'
                 : 'This payment did not result in a wallet credit.'}
         </p>
       </div>
@@ -195,13 +195,13 @@ function DepositDetails({ deposit }: { deposit: Deposit }) {
         </div>
         {deposit.providerTransactionId && (
           <div>
-            <dt className='text-muted'>Flutterwave transaction ID</dt>
+            <dt className='text-muted'>Provider transaction ID</dt>
             <dd className='mt-1 break-all font-mono'>{deposit.providerTransactionId}</dd>
           </div>
         )}
         {deposit.flwRef && (
           <div>
-            <dt className='text-muted'>Flutterwave reference</dt>
+            <dt className='text-muted'>Provider reference</dt>
             <dd className='mt-1 break-all font-mono'>{deposit.flwRef}</dd>
           </div>
         )}
@@ -265,7 +265,7 @@ export default function FlutterwaveDepositWorkspace() {
 
     try {
       if (!window.FlutterwaveCheckout) {
-        throw new Error('Flutterwave checkout has not finished loading. Try again.');
+        throw new Error('Secure card checkout has not finished loading. Try again.');
       }
 
       const requestKey = crypto.randomUUID().replace(/-/g, '');
@@ -315,7 +315,7 @@ export default function FlutterwaveDepositWorkspace() {
               });
             })
             .catch(() => {
-              setError('We could not queue verification from the checkout callback. The Flutterwave webhook can still confirm the payment.');
+              setError('We could not queue verification from the checkout callback. The payment webhook can still confirm the payment.');
             });
         },
         onclose: () => {
@@ -326,7 +326,7 @@ export default function FlutterwaveDepositWorkspace() {
       });
     } catch (caught) {
       const message =
-        caught instanceof Error ? caught.message : 'Flutterwave checkout could not be started.';
+        caught instanceof Error ? caught.message : 'Secure card checkout could not be started.';
       setError(message);
       notify({ type: 'error', title: 'Unable to start deposit', message });
     } finally {
@@ -365,7 +365,7 @@ export default function FlutterwaveDepositWorkspace() {
         src='https://checkout.flutterwave.com/v3.js'
         strategy='afterInteractive'
         onReady={() => setScriptReady(true)}
-        onError={() => setError('Flutterwave checkout could not be loaded. Check your network and retry.')}
+        onError={() => setError('Secure card checkout could not be loaded. Check your network and retry.')}
       />
 
       <header>
@@ -383,16 +383,16 @@ export default function FlutterwaveDepositWorkspace() {
           Deposit USD.
         </h1>
         <p className='mt-3 max-w-xl text-sm leading-relaxed text-muted'>
-          Pay securely through Flutterwave Inline without leaving Netro AI.
+          Pay securely by card without leaving Netro AI.
         </p>
       </header>
 
       <div className='flex items-start gap-3 rounded-[22px] border border-indigo-100 bg-primary-light/60 p-4'>
         <ShieldCheck size={22} className='shrink-0 text-primary' aria-hidden='true' />
         <div>
-          <p className='text-sm font-semibold'>Flutterwave USD checkout · Test mode</p>
+          <p className='text-sm font-semibold'>Card deposits · Test mode</p>
           <p className='mt-1 text-xs leading-relaxed text-muted'>
-            The checkout currency is USD. This environment uses Flutterwave test credentials and credits only the simulated USD_TEST ledger. No real funds are collected.
+            The checkout currency is USD. This environment uses test payment credentials and credits only the simulated USD_TEST ledger. No real funds are collected.
           </p>
         </div>
       </div>
@@ -454,7 +454,7 @@ export default function FlutterwaveDepositWorkspace() {
             </span>
             <span className='min-w-0 flex-1'>
               <span className='block text-sm font-semibold'>Debit or credit card</span>
-              <span className='mt-1 block text-xs text-muted'>Processed by Flutterwave · USD</span>
+              <span className='mt-1 block text-xs text-muted'>Secure card processing · USD</span>
             </span>
             <CheckCircle2 size={20} className='text-primary' aria-hidden='true' />
           </div>
@@ -471,7 +471,7 @@ export default function FlutterwaveDepositWorkspace() {
 
           {!config.enabled && (
             <p role='status' className='mt-4 rounded-2xl bg-amber-50 p-4 text-xs leading-relaxed text-amber-800'>
-              {config.disabledReason ?? 'Flutterwave checkout is not configured.'}
+              {config.disabledReason ?? 'Card deposits are not configured.'}
             </p>
           )}
           {wallet.status !== 'ready' && (
@@ -492,12 +492,12 @@ export default function FlutterwaveDepositWorkspace() {
             disabled={!canPay || busy}
             onClick={() => void handleDeposit()}
             className='mt-6 w-full'>
-            Pay with Flutterwave
+            Pay by card
             <ArrowRight size={17} aria-hidden='true' />
           </LiquidButton>
           <p className='mt-4 flex items-center justify-center gap-2 text-[11px] text-muted'>
             <ShieldCheck size={14} aria-hidden='true' />
-            Card details are entered in Flutterwave's secure checkout.
+            Card details are entered in the secure checkout.
           </p>
         </section>
 
@@ -525,7 +525,7 @@ export default function FlutterwaveDepositWorkspace() {
       <div className='flex items-start gap-3 rounded-[22px] border border-border bg-white p-4'>
         <Info size={20} className='shrink-0 text-primary' aria-hidden='true' />
         <p className='text-xs leading-relaxed text-muted'>
-          A browser callback never credits your wallet. Flutterwave webhooks and server-side transaction verification confirm the reference, amount, currency and status before the ledger is updated. Repeated callbacks cannot create duplicate credits.
+          A browser callback never credits your wallet. Payment webhooks and server-side transaction verification confirm the reference, amount, currency and status before the ledger is updated. Repeated callbacks cannot create duplicate credits.
         </p>
       </div>
     </section>

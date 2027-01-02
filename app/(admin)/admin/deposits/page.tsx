@@ -4,7 +4,7 @@ import AdminDepositsWorkspace from '@/components/payments/admin-deposits-workspa
 
 export const metadata: Metadata = {
   title: 'Deposit Operations',
-  description: 'Monitor Flutterwave USD deposits and wallet credits.',
+  description: 'Monitor USD card deposits and wallet credits.',
   robots: { index: false, follow: false },
 };
 
