@@ -66,6 +66,10 @@ export function isAuthEmailAllowed(input: string) {
 
   const mode = process.env.AUTH_REGISTRATION_MODE ?? 'test_only';
 
+  if (mode === 'production' || mode === 'login_only') {
+    return true;
+  }
+
   if (mode === 'multi_user_dev') {
     return process.env.AUTH_SESSION_PREVIEW_ENABLED === 'true';
   }
