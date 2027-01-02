@@ -20,10 +20,10 @@ import { getKycEligibility } from '../kyc/eligibility';
 
 import { getUsdSandboxAsset } from '../wallet/usd';
 import { readAccountGroup } from '../wallet/accounts';
-import { parseAtomic, parseDisplayAmount } from '../wallet/amounts';
+import { parseAtomic } from '../wallet/amounts';
 import { postLedgerTransaction } from '../wallet/ledger';
 
-import { INVESTMENT_POLICY, getReturnDueAt } from './policy';
+import { INVESTMENT_POLICY, getReturnDueAt, parseInvestmentAmount } from './policy';
 
 type PositionCtx = QueryCtx | MutationCtx;
 
@@ -150,9 +150,9 @@ export const create = mutation({
 
     let amountAtomic: string;
     try {
-      amountAtomic = parseDisplayAmount(args.amount, INVESTMENT_POLICY.decimals);
-    } catch {
-      fail('Enter a valid USD amount with up to two decimal places.');
+      amountAtomic = parseInvestmentAmount(args.amount);
+    } catch (error) {
+      fail(error instanceof Error ? error.message : 'Enter a valid USD amount.');
     }
 
     if (parseAtomic(amountAtomic) <= BigInt(0)) {
