@@ -69,6 +69,50 @@ async function seedUser(
   };
 }
 
+async function seedFlutterwaveDeposit(
+  t: TestContext,
+  userId: Id<'users'>,
+  assetId: Id<'walletAssets'>,
+  tokenCharacter: string,
+) {
+  return await t.run(async (ctx) => {
+    const now = Date.now();
+    const walletId = await ctx.db.insert('wallets', {
+      userId,
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+    });
+    const requestKey = tokenCharacter.repeat(32);
+    return await ctx.db.insert('flutterwaveDeposits', {
+      userId,
+      walletId,
+      assetId,
+      requestKey,
+      txRef: `netro_${userId}_${requestKey}`,
+      provider: 'flutterwave',
+      environment: 'sandbox',
+      simulated: true,
+      paymentMethod: 'card',
+      currency: 'USD',
+      amountAtomic: '24500',
+      status: 'succeeded',
+      paymentVerified: true,
+      ledgerCredited: true,
+      providerTransactionId: `987654${tokenCharacter.charCodeAt(0)}`,
+      flwRef: `TEST-REF-${tokenCharacter}`,
+      paidAmountAtomic: '24500',
+      providerCreatedAt: now - 2500,
+      verifiedAt: now - 2000,
+      creditedAt: now - 1000,
+      verificationSource: 'webhook',
+      createdAt: now - 3000,
+      updatedAt: now - 1000,
+      expiresAt: now + 60 * 60 * 1000,
+    });
+  });
+}
+
 async function seedDeposit(
   t: TestContext,
   userId: Id<'users'>,
@@ -132,6 +176,8 @@ describe('activity feed', () => {
 
     const firstDepositId = await seedDeposit(t, firstInvestor.userId, assetId, 'c');
     await seedDeposit(t, secondInvestor.userId, assetId, 'd');
+    const firstCardDepositId = await seedFlutterwaveDeposit(t, firstInvestor.userId, assetId, 'h');
+    const secondCardDepositId = await seedFlutterwaveDeposit(t, secondInvestor.userId, assetId, 'i');
 
     const response = await firstInvestor.client.query(api.activity.list, {
       category: 'all',
@@ -140,6 +186,8 @@ describe('activity feed', () => {
 
     expect(response).not.toBeNull();
     expect(response?.items.some((item) => item.id === `deposit:${firstDepositId}`)).toBe(true);
+    expect(response?.items.some((item) => item.id === `card-deposit:${firstCardDepositId}`)).toBe(true);
+    expect(response?.items.some((item) => item.id === `card-deposit:${secondCardDepositId}`)).toBe(false);
     expect(response?.items.some((item) => item.reference?.includes(secondInvestor.userId))).toBe(false);
 
     const deposits = await firstInvestor.client.query(api.activity.list, {
@@ -147,12 +195,22 @@ describe('activity feed', () => {
       limit: 30,
     });
 
-    expect(deposits?.items).toHaveLength(1);
-    expect(deposits?.items[0]).toMatchObject({
+    expect(deposits?.items).toHaveLength(2);
+    expect(deposits?.items.find((item) => item.id === `deposit:${firstDepositId}`)).toMatchObject({
       category: 'deposits',
       amountAtomic: '12345',
       currency: 'USD',
       status: 'completed',
+    });
+    expect(deposits?.items.find((item) => item.id === `card-deposit:${firstCardDepositId}`)).toMatchObject({
+      category: 'deposits',
+      title: 'USD card deposit',
+      description: 'Card payment verified and credited to your USD wallet.',
+      amountAtomic: '24500',
+      currency: 'USD',
+      status: 'completed',
+      direction: 'credit',
+      reference: expect.stringContaining('netro_'),
     });
   });
 
@@ -177,6 +235,7 @@ describe('activity feed', () => {
     });
 
     await seedDeposit(t, investor.userId, assetId, 'g');
+    const cardDepositId = await seedFlutterwaveDeposit(t, investor.userId, assetId, 'j');
 
     const walletFeed = await investor.client.query(api.activity.list, {
       category: 'financial',
@@ -190,6 +249,6 @@ describe('activity feed', () => {
       limit: 30,
     });
     expect(adminFeed?.items.some((item) => item.category === 'deposits')).toBe(true);
-    expect(adminFeed?.items.some((item) => item.investor?.email === 'investor@example.invalid')).toBe(true);
+    expect(adminFeed?.items.some((item) => item.id === `card-deposit:${cardDepositId}` && item.investor?.email === 'investor@example.invalid')).toBe(true);
   });
 });

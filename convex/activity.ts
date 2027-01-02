@@ -132,6 +132,7 @@ export const list = query({
 
     const [
       deposits,
+      flutterwaveDeposits,
       withdrawalEvents,
       positions,
       principalReturns,
@@ -143,6 +144,12 @@ export const list = query({
     ] = await Promise.all([
       include('deposits')
         ? ctx.db.query('deposits')
+            .withIndex('by_user_created_at', (q) => q.eq('userId', user._id))
+            .order('desc')
+            .take(limit + 1)
+        : Promise.resolve([]),
+      include('deposits')
+        ? ctx.db.query('flutterwaveDeposits')
             .withIndex('by_user_created_at', (q) => q.eq('userId', user._id))
             .order('desc')
             .take(limit + 1)
@@ -219,6 +226,34 @@ export const list = query({
         reference: deposit.reference,
         href: '/wallet/deposit',
         simulated: true,
+      });
+    }
+
+    for (const deposit of flutterwaveDeposits) {
+      const credited = deposit.status === 'succeeded' && deposit.ledgerCredited;
+      items.push({
+        id: `card-deposit:${deposit._id}`,
+        category: 'deposits',
+        title: 'USD card deposit',
+        description: credited
+          ? 'Card payment verified and credited to your USD wallet.'
+          : deposit.status === 'review_required'
+            ? 'Card payment verified and is awaiting manual review before wallet credit.'
+            : deposit.status === 'pending'
+              ? 'Card payment is awaiting confirmation.'
+              : deposit.status === 'failed'
+                ? 'Card payment could not be completed.'
+                : deposit.status === 'expired'
+                  ? 'Card payment request expired.'
+                  : 'Card payment is awaiting wallet reconciliation.',
+        timestamp: deposit.creditedAt ?? deposit.verifiedAt ?? deposit.createdAt,
+        status: credited ? 'completed' : deposit.status === 'succeeded' ? 'review_required' : deposit.status,
+        amountAtomic: deposit.amountAtomic,
+        currency: deposit.currency,
+        direction: 'credit',
+        reference: deposit.txRef,
+        href: '/wallet/deposit',
+        simulated: deposit.simulated,
       });
     }
 
@@ -426,6 +461,7 @@ export const list = query({
     const hasMore =
       items.length > limit ||
       deposits.length > limit ||
+      flutterwaveDeposits.length > limit ||
       withdrawalEvents.length > limit ||
       positions.length > limit ||
       principalReturns.length > limit ||
@@ -457,10 +493,13 @@ export const adminList = query({
     const include = (category: ActivityCategory) =>
       args.category === 'all' || args.category === category;
 
-    const [deposits, withdrawalEvents, positions, principalReturns, returns, kycEvents, profileEvents] =
+    const [deposits, flutterwaveDeposits, withdrawalEvents, positions, principalReturns, returns, kycEvents, profileEvents] =
       await Promise.all([
         include('deposits')
           ? ctx.db.query('deposits').withIndex('by_created_at').order('desc').take(limit + 1)
+          : Promise.resolve([]),
+        include('deposits')
+          ? ctx.db.query('flutterwaveDeposits').withIndex('by_created_at').order('desc').take(limit + 1)
           : Promise.resolve([]),
         include('withdrawals')
           ? ctx.db.query('withdrawalRequestEvents').withIndex('by_created_at').order('desc').take(limit + 1)
@@ -505,6 +544,37 @@ export const adminList = query({
       };
     }));
     items.push(...depositItems);
+
+    const cardDepositItems = await Promise.all(flutterwaveDeposits.map(async (deposit) => {
+      const user = await ctx.db.get(deposit.userId);
+      const credited = deposit.status === 'succeeded' && deposit.ledgerCredited;
+      return {
+        id: `card-deposit:${deposit._id}`,
+        category: 'deposits' as const,
+        title: 'USD card deposit',
+        description: credited
+          ? 'Card payment verified and credited to the USD wallet.'
+          : deposit.status === 'review_required'
+            ? 'Card payment verified; manual review is required before wallet credit.'
+            : deposit.status === 'pending'
+              ? 'Card payment is awaiting confirmation.'
+              : deposit.status === 'failed'
+                ? 'Card payment could not be completed.'
+                : deposit.status === 'expired'
+                  ? 'Card payment request expired.'
+                  : 'Card payment is awaiting wallet reconciliation.',
+        timestamp: deposit.creditedAt ?? deposit.verifiedAt ?? deposit.createdAt,
+        status: credited ? 'completed' : deposit.status === 'succeeded' ? 'review_required' : deposit.status,
+        amountAtomic: deposit.amountAtomic,
+        currency: deposit.currency,
+        direction: 'credit' as const,
+        reference: deposit.txRef,
+        href: '/admin/deposits',
+        simulated: deposit.simulated,
+        investor: user ? { name: investorName(user), email: user.email } : null,
+      };
+    }));
+    items.push(...cardDepositItems);
 
     const withdrawalItems = await Promise.all(withdrawalEvents.map(async (event) => {
       const request = await ctx.db.get(event.withdrawalRequestId);
@@ -667,6 +737,7 @@ export const adminList = query({
       hasMore:
         items.length > limit ||
         deposits.length > limit ||
+        flutterwaveDeposits.length > limit ||
         withdrawalEvents.length > limit ||
         positions.length > limit ||
         principalReturns.length > limit ||

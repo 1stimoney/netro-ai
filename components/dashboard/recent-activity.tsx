@@ -65,7 +65,7 @@ function statusClass(status: string) {
   if (['completed', 'succeeded', 'approved', 'verified'].includes(status)) {
     return 'bg-emerald-50 text-emerald-700';
   }
-  if (['pending', 'under_review', 'submitted', 'processing', 'active', 'recorded'].includes(status)) {
+  if (['pending', 'under_review', 'submitted', 'processing', 'active', 'recorded', 'review_required'].includes(status)) {
     return 'bg-amber-50 text-amber-800';
   }
   if (['rejected', 'declined', 'failed'].includes(status)) {
