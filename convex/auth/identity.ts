@@ -10,6 +10,75 @@ import { isAuthEmailAllowed } from './policy';
 type AuthorizationCtx = QueryCtx | MutationCtx;
 
 /* ========================================
+   RESOLVE AUTHENTICATED ADMINISTRATOR
+======================================== */
+
+export async function getAdminIdentity(ctx: AuthorizationCtx) {
+  if (process.env.AUTH_SESSION_PREVIEW_ENABLED !== 'true') {
+    return null;
+  }
+
+  const identity = await ctx.auth.getUserIdentity();
+
+  if (!identity || identity.issuer !== process.env.CONVEX_SITE_URL) {
+    return null;
+  }
+
+  const sessionClaim = identity['sid'];
+
+  if (typeof sessionClaim !== 'string') {
+    return null;
+  }
+
+  const userId = ctx.db.normalizeId('users', identity.subject);
+  const sessionId = ctx.db.normalizeId('sessions', sessionClaim);
+
+  if (!userId || !sessionId) {
+    return null;
+  }
+
+  const session = await ctx.db.get(sessionId);
+
+  if (
+    !session ||
+    session.userId !== userId ||
+    session.revokedAt !== undefined ||
+    Date.now() >= session.expiresAt
+  ) {
+    return null;
+  }
+
+  const user = await ctx.db.get(userId);
+
+  if (
+    !user ||
+    user.status !== 'active' ||
+    (user.role !== 'admin' && user.role !== 'super_admin')
+  ) {
+    return null;
+  }
+
+  if (!isAuthEmailAllowed(user.email)) {
+    return null;
+  }
+
+  return { user, session };
+}
+
+export async function requireAdmin(ctx: AuthorizationCtx) {
+  const result = await getAdminIdentity(ctx);
+
+  if (!result) {
+    throw new ConvexError({
+      code: 'FORBIDDEN',
+      message: 'An authorized administrator session is required.',
+    });
+  }
+
+  return result;
+}
+
+/* ========================================
    RESOLVE AUTHENTICATED INVESTOR
 ======================================== */
 

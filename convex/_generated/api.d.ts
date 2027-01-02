@@ -22,11 +22,13 @@ import type * as emails_config from "../emails/config.js";
 import type * as emails_templates_verification from "../emails/templates/verification.js";
 import type * as health from "../health.js";
 import type * as http from "../http.js";
+import type * as kyc_admin from "../kyc/admin.js";
 import type * as kyc_applications from "../kyc/applications.js";
 import type * as kyc_document_actions from "../kyc/document_actions.js";
 import type * as kyc_documents from "../kyc/documents.js";
 import type * as kyc_eligibility from "../kyc/eligibility.js";
 import type * as kyc_policy from "../kyc/policy.js";
+import type * as kyc_review_policy from "../kyc/review_policy.js";
 import type * as kyc_selfie from "../kyc/selfie.js";
 import type * as kyc_selfie_actions from "../kyc/selfie_actions.js";
 import type * as kyc_submission from "../kyc/submission.js";
@@ -41,7 +43,7 @@ import type * as profile_photo_actions from "../profile/photo_actions.js";
 import type * as profile_photos from "../profile/photos.js";
 import type * as profile_table from "../profile/table.js";
 import type * as profile_validation from "../profile/validation.js";
-import type * as withdrawals_beneficiaries from "../withdrawals/beneficiaries.js";
+import type * as withdrawals_requests from "../withdrawals/requests.js";
 
 import type {
   ApiFromModules,
@@ -64,11 +66,13 @@ declare const fullApi: ApiFromModules<{
   "emails/templates/verification": typeof emails_templates_verification;
   health: typeof health;
   http: typeof http;
+  "kyc/admin": typeof kyc_admin;
   "kyc/applications": typeof kyc_applications;
   "kyc/document_actions": typeof kyc_document_actions;
   "kyc/documents": typeof kyc_documents;
   "kyc/eligibility": typeof kyc_eligibility;
   "kyc/policy": typeof kyc_policy;
+  "kyc/review_policy": typeof kyc_review_policy;
   "kyc/selfie": typeof kyc_selfie;
   "kyc/selfie_actions": typeof kyc_selfie_actions;
   "kyc/submission": typeof kyc_submission;
@@ -83,7 +87,7 @@ declare const fullApi: ApiFromModules<{
   "profile/photos": typeof profile_photos;
   "profile/table": typeof profile_table;
   "profile/validation": typeof profile_validation;
-  "withdrawals/beneficiaries": typeof withdrawals_beneficiaries;
+  "withdrawals/requests": typeof withdrawals_requests;
 }>;
 
 /**

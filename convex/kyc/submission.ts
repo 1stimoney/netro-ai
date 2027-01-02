@@ -220,6 +220,7 @@ export const current = query({
       updatedAt: application.updatedAt,
       submittedAt: application.submittedAt ?? null,
       reviewedAt: application.reviewedAt ?? null,
+      reviewReason: application.reviewReason ?? null,
 
       documentType: application.documentType ?? null,
       issuingCountry: application.issuingCountry ?? null,

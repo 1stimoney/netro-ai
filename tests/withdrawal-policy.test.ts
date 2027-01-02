@@ -12,6 +12,7 @@ import {
   isAllowedWithdrawalTransition,
   isMockWithdrawalEnabled,
   isTerminalWithdrawalStatus,
+  parseMinimumWithdrawalAmount,
   parseWithdrawalAmount,
   validateWithdrawalAmountAtomic,
   validateWithdrawalRequestKey,
@@ -30,9 +31,32 @@ describe('USD_TEST withdrawal amount policy', () => {
 
   it('rejects amounts below the minimum', () => {
     expect(() => parseWithdrawalAmount('0.99')).toThrow(
-      'Withdrawal amount is below the sandbox minimum.',
+      'Withdrawal amount is below the configured minimum.',
     );
     expect(() => parseWithdrawalAmount('0.00')).toThrow();
+  });
+
+  it('uses an administrator-supplied minimum without changing the hard maximum', () => {
+    expect(parseWithdrawalAmount('0.50', '50')).toBe('50');
+    expect(() => parseWithdrawalAmount('0.49', '50')).toThrow(
+      'Withdrawal amount is below the configured minimum.',
+    );
+    expect(() => parseWithdrawalAmount('10000.01', '50')).toThrow(
+      'Withdrawal amount exceeds the sandbox maximum.',
+    );
+  });
+
+  it('validates administrator-configured minimum limits', () => {
+    expect(parseMinimumWithdrawalAmount('0.01')).toBe('1');
+    expect(parseMinimumWithdrawalAmount('250.50')).toBe('25050');
+
+    expect(() => parseMinimumWithdrawalAmount('0.00')).toThrow(
+      'The minimum withdrawal limit must be at least $0.01.',
+    );
+    expect(() => parseMinimumWithdrawalAmount('10000.01')).toThrow(
+      'The minimum withdrawal limit cannot exceed the $10,000.00 maximum.',
+    );
+    expect(() => parseMinimumWithdrawalAmount('1.001')).toThrow();
   });
 
   it('rejects amounts above the sandbox maximum', () => {
@@ -69,26 +93,34 @@ describe('USD_TEST withdrawal amount policy', () => {
 
 describe('Withdrawal status transitions', () => {
   it('allows only defined state transitions', () => {
-    expect(isAllowedWithdrawalTransition('requested', 'processing')).toBe(true);
-    expect(isAllowedWithdrawalTransition('requested', 'cancelled')).toBe(true);
-    expect(isAllowedWithdrawalTransition('processing', 'paid')).toBe(true);
-    expect(isAllowedWithdrawalTransition('processing', 'review_required')).toBe(true);
-    expect(isAllowedWithdrawalTransition('review_required', 'processing')).toBe(true);
+    expect(isAllowedWithdrawalTransition('pending', 'under_review')).toBe(true);
+    expect(isAllowedWithdrawalTransition('pending', 'processing')).toBe(false);
+    expect(isAllowedWithdrawalTransition('pending', 'cancelled')).toBe(true);
+    expect(isAllowedWithdrawalTransition('under_review', 'approved')).toBe(true);
+    expect(isAllowedWithdrawalTransition('approved', 'processing')).toBe(true);
+    expect(isAllowedWithdrawalTransition('processing', 'completed')).toBe(true);
+    expect(isAllowedWithdrawalTransition('processing', 'under_review')).toBe(true);
   });
 
   it('prevents transitions out of terminal states', () => {
-    for (const status of ['paid', 'failed', 'cancelled'] as const) {
+    for (const status of [
+      'completed',
+      'rejected',
+      'failed',
+      'cancelled',
+    ] as const) {
       expect(isTerminalWithdrawalStatus(status)).toBe(true);
       expect(isAllowedWithdrawalTransition(status, 'processing')).toBe(false);
-      expect(isAllowedWithdrawalTransition(status, 'paid')).toBe(false);
+      expect(isAllowedWithdrawalTransition(status, 'completed')).toBe(false);
     }
   });
 
   it('allows investor cancellation only before provider processing', () => {
-    expect(canInvestorCancelWithdrawal('requested')).toBe(true);
+    expect(canInvestorCancelWithdrawal('pending')).toBe(true);
+    expect(canInvestorCancelWithdrawal('under_review')).toBe(false);
+    expect(canInvestorCancelWithdrawal('approved')).toBe(false);
     expect(canInvestorCancelWithdrawal('processing')).toBe(false);
-    expect(canInvestorCancelWithdrawal('review_required')).toBe(false);
-    expect(canInvestorCancelWithdrawal('paid')).toBe(false);
+    expect(canInvestorCancelWithdrawal('completed')).toBe(false);
   });
 });
 

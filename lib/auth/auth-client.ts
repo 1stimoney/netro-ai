@@ -1,4 +1,4 @@
-import type { AuthMode, AuthChallenge } from './types';
+import type { AuthMode, AuthChallenge, UserRole } from './types';
 
 /* ========================================
    NETRO AI — CLIENT AUTHENTICATION ERROR
@@ -112,7 +112,7 @@ export async function verifyOtp(
   challengeId: string,
   code: string,
   developmentConsent = false,
-): Promise<{ accountCreated: boolean }> {
+): Promise<{ accountCreated: boolean; role: UserRole }> {
   const result = await authRequest({
     operation: 'verify',
 
@@ -123,8 +123,17 @@ export async function verifyOtp(
     developmentConsent,
   });
 
+  if (
+    result.role !== 'investor' &&
+    result.role !== 'admin' &&
+    result.role !== 'super_admin'
+  ) {
+    throw new AuthClientError('service_unavailable');
+  }
+
   return {
     accountCreated: result.accountCreated === true,
+    role: result.role,
   };
 }
 

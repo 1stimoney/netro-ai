@@ -92,7 +92,13 @@ export const inspect = internalMutation({
 
     const user = await ctx.db.get(session.userId);
 
-    if (!user || user.status !== 'active' || user.role !== 'investor') {
+    if (
+      !user ||
+      user.status !== 'active' ||
+      (user.role !== 'investor' &&
+        user.role !== 'admin' &&
+        user.role !== 'super_admin')
+    ) {
       return null;
     }
 

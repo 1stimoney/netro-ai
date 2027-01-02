@@ -1,24 +1,21 @@
 import { parseAtomic, parseDisplayAmount } from '../wallet/amounts';
 
 /**
- * Phase 7.6A policy.
- *
- * These limits apply only to the simulated USD_TEST withdrawal flow.
- * They are not production limits and must be reviewed before live payouts.
+ * Crypto withdrawals are manually reviewed and paid by an authorized operator.
+ * The USD_TEST ledger remains the source of truth for investor balances.
  */
 export const WITHDRAWAL_POLICY = {
-  version: 1,
+  version: 2,
 
   environment: 'sandbox',
   provider: 'mock',
-  payoutMethod: 'bank_transfer',
+  payoutMethod: 'crypto_manual',
 
   currency: 'USD',
   assetKey: 'netro-fiat-usd-sandbox-v1',
   assetSymbol: 'USD_TEST',
   decimals: 2,
 
-  // Sandbox-only guardrails: $1 minimum, $10,000 maximum.
   minimumAmountAtomic: '100',
   maximumAmountAtomic: '1000000',
 
@@ -29,23 +26,21 @@ export const WITHDRAWAL_POLICY = {
   hourlyWindowMs: 60 * 60 * 1000,
   dailyWindowMs: 24 * 60 * 60 * 1000,
 
-  // Fees and live payouts are deliberately unavailable in this phase.
   feeAtomic: '0',
   feesEnabled: false,
   livePayoutsEnabled: false,
 
-  beneficiary: {
-    verificationRequired: true,
-    allowThirdParty: false,
-    persistPlaintextAccountNumber: false,
-  },
+  supportedCryptoAssets: ['USDT', 'BTC'] as const,
+  supportedNetworks: ['TRC20', 'BITCOIN'] as const,
 } as const;
 
 export const withdrawalStatusValues = [
-  'requested',
+  'pending',
+  'under_review',
+  'approved',
   'processing',
-  'review_required',
-  'paid',
+  'completed',
+  'rejected',
   'failed',
   'cancelled',
 ] as const;
@@ -57,26 +52,12 @@ const allowedTransitions: Record<
   WithdrawalStatus,
   readonly WithdrawalStatus[]
 > = {
-  requested: [
-    'processing',
-    'review_required',
-    'failed',
-    'cancelled',
-  ],
-
-  processing: [
-    'paid',
-    'review_required',
-    'failed',
-  ],
-
-  review_required: [
-    'processing',
-    'failed',
-    'cancelled',
-  ],
-
-  paid: [],
+  pending: ['under_review', 'rejected', 'cancelled'],
+  under_review: ['approved', 'rejected'],
+  approved: ['processing', 'rejected'],
+  processing: ['completed', 'failed', 'under_review'],
+  completed: [],
+  rejected: [],
   failed: [],
   cancelled: [],
 };
@@ -92,25 +73,26 @@ export function isTerminalWithdrawalStatus(
   status: WithdrawalStatus,
 ): boolean {
   return (
-    status === 'paid' ||
+    status === 'completed' ||
+    status === 'rejected' ||
     status === 'failed' ||
     status === 'cancelled'
   );
 }
 
 /**
- * Investor self-cancellation is allowed only before a payout
- * has been handed to the payout provider.
+ * Investor cancellation is permitted only while the request is still pending
+ * and before an administrator has started reviewing or processing it.
  */
 export function canInvestorCancelWithdrawal(
   status: WithdrawalStatus,
 ): boolean {
-  return status === 'requested';
+  return status === 'pending';
 }
 
 /**
- * This gate enables only the mock sandbox provider.
- * Missing environment variables fail closed.
+ * Retain the existing fail-closed sandbox gate. It enables request recording
+ * and manual admin workflow only; it never enables a live crypto transfer.
  */
 export function isMockWithdrawalEnabled(): boolean {
   return (
@@ -129,34 +111,47 @@ export function validateWithdrawalRequestKey(
   }
 }
 
-/**
- * Parse a human-readable USD amount into exact cents.
- * Floating-point arithmetic is never used.
- */
 export function parseWithdrawalAmount(
   amount: string,
+  minimumAmountAtomic: string = WITHDRAWAL_POLICY.minimumAmountAtomic,
 ): string {
   const amountAtomic = parseDisplayAmount(
     amount,
     WITHDRAWAL_POLICY.decimals,
   );
 
-  validateWithdrawalAmountAtomic(amountAtomic);
+  validateWithdrawalAmountAtomic(amountAtomic, minimumAmountAtomic);
 
   return amountAtomic;
 }
 
-/**
- * Validate a canonical atomic-unit amount received from
- * an internal workflow or persisted record.
- */
+/** Validate and normalize the administrator-controlled USD minimum. */
+export function parseMinimumWithdrawalAmount(amount: string): string {
+  const minimumAmountAtomic = parseDisplayAmount(
+    amount,
+    WITHDRAWAL_POLICY.decimals,
+  );
+  const minimum = parseAtomic(minimumAmountAtomic);
+
+  if (minimum < BigInt('1')) {
+    throw new Error('The minimum withdrawal limit must be at least $0.01.');
+  }
+
+  if (minimum > BigInt(WITHDRAWAL_POLICY.maximumAmountAtomic)) {
+    throw new Error('The minimum withdrawal limit cannot exceed the $10,000.00 maximum.');
+  }
+
+  return minimumAmountAtomic;
+}
+
 export function validateWithdrawalAmountAtomic(
   amountAtomic: string,
+  minimumAmountAtomic: string = WITHDRAWAL_POLICY.minimumAmountAtomic,
 ): string {
   const amount = parseAtomic(amountAtomic);
 
-  if (amount < BigInt(WITHDRAWAL_POLICY.minimumAmountAtomic)) {
-    throw new Error('Withdrawal amount is below the sandbox minimum.');
+  if (amount < BigInt(minimumAmountAtomic)) {
+    throw new Error('Withdrawal amount is below the configured minimum.');
   }
 
   if (amount > BigInt(WITHDRAWAL_POLICY.maximumAmountAtomic)) {
