@@ -10,7 +10,7 @@ import { isAuthEmailAllowed } from './policy';
 type AuthorizationCtx = QueryCtx | MutationCtx;
 
 /* ========================================
-   RESOLVE AUTHENTICATED INVESTOR
+   RESOLVE AUTHENTICATED ADMINISTRATOR
 ======================================== */
 
 export async function getAdminIdentity(ctx: AuthorizationCtx) {
