@@ -597,14 +597,14 @@ export const recordVerifiedPayment = internalMutation({
       deposit.providerTransactionId !== undefined &&
       deposit.providerTransactionId !== args.transactionId
     ) {
-      fail('A different Flutterwave transaction is already linked to this deposit.');
+      fail('A different payment transaction is already linked to this deposit.');
     }
     if (
       !Number.isFinite(args.verifiedAt) ||
       args.verifiedAt <= 0 ||
       args.verifiedAt > Date.now()
     ) {
-      fail('Invalid Flutterwave verification timestamp.');
+      fail('Invalid payment verification timestamp.');
     }
 
     if (deposit.ledgerCredited) {
@@ -848,14 +848,14 @@ export const recordFailedPayment = internalMutation({
       deposit.providerTransactionId !== undefined &&
       deposit.providerTransactionId !== args.transactionId
     ) {
-      fail('A different Flutterwave transaction is already linked to this deposit.');
+      fail('A different payment transaction is already linked to this deposit.');
     }
     if (
       !Number.isFinite(args.verifiedAt) ||
       args.verifiedAt <= 0 ||
       args.verifiedAt > Date.now()
     ) {
-      fail('Invalid Flutterwave verification timestamp.');
+      fail('Invalid payment verification timestamp.');
     }
 
     await ctx.db.patch(deposit._id, {
@@ -896,7 +896,7 @@ export const adminRequestVerification = mutation({
       deposit.providerTransactionId !== undefined &&
       deposit.providerTransactionId !== args.transactionId
     ) {
-      fail('A different Flutterwave transaction is already linked to this deposit.');
+      fail('A different payment transaction is already linked to this deposit.');
     }
 
     await ctx.scheduler.runAfter(
